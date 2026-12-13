@@ -17,6 +17,13 @@ for (const statusHeader of ['休会・退会', '休会？']) {
   const out = buildMemberList(data, 'Asia/Tokyo');
   assert.deepStrictEqual(out, [{ '名前': 'ざいせき', '探究ネーム': 'ざい', '入会日': '2023-04-01' }]);
 }
+// 「休会・退会」列がA列以外にあっても見つける
+{
+  const out = buildMemberList([['名前', '休会・退会'], ['ざいせき', ''], ['たいかい', '×']], 'Asia/Tokyo');
+  assert.deepStrictEqual(out, [{ '名前': 'ざいせき' }]);
+}
+// 「休会・退会」列が無ければ止める(全員を渡してしまわないため)
+assert.throws(() => buildMemberList([['名前'], ['だれか']], 'Asia/Tokyo'), /休会・退会/);
 // index.html の FIELD_MAP の見出しが、すべて GAS から渡されること
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const keys = Object.keys(eval('(' + html.match(/const FIELD_MAP = (\{[\s\S]*?\});/)[1] + ')'));

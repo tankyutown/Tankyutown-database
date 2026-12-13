@@ -7,7 +7,8 @@
      （URL は変わりません）。
 
    ■ Webページに渡すもの
-     ・A列「休会・退会」の1文字目が ×（退会）・△（休会）・〇（以前の印）の人は渡さない
+     ・「休会・退会」列の1文字目が ×（退会）・△（休会）・〇（以前の印）の人は渡さない
+       （列は見出しの名前で探すので、位置を入れ替えてもよい。見出しが無いときは止める）
      ・PUBLIC_COLUMNS に書いた列だけを渡す（Discord ID・メモなど、ページで使わない列は外に出さない）
        → Webページに新しい項目を出したいときは、ここと index.html の FIELD_MAP の両方に足す
 
@@ -15,7 +16,7 @@
    ============================================================ */
 const MEMBER_SHEET_NAME = "探究者DB";
 
-// 休会・退会の列の見出し（A列）。見出しを変える途中でも動くよう、古い見出しも並べておく
+// 休会・退会の列の見出し。見出しを変える途中でも動くよう、古い見出しも並べておく
 const STATUS_HEADERS = ["休会・退会", "休会？"];
 
 // この印で始まる人は、在籍していないので渡さない（×：退会　△：休会　〇：以前の印）
@@ -72,7 +73,10 @@ function buildMemberList(data, timeZone) {
     statusCol = headers.indexOf(h);
     if (statusCol >= 0) break;
   }
-  if (statusCol < 0) statusCol = 0;   // 見出しが見つからなくても、A列を休会・退会の列とみなす
+  if (statusCol < 0) {
+    // 休会・退会の人を見分けられないまま全員を渡してしまわないよう、止める（ページには「読み込みに失敗」と出る）
+    throw new Error(`「${MEMBER_SHEET_NAME}」の1行目に「${STATUS_HEADERS[0]}」の列がありません`);
+  }
 
   const columns = PUBLIC_COLUMNS
     .map(name => ({ name: name, index: headers.indexOf(name) }))
