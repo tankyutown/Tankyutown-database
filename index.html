@@ -731,6 +731,16 @@ async function fetchData() {
   }
 }
 
+// ---- 在籍していない人の判定 ----
+// 「休会？」列（探究者DBのA列）の1文字目が、次の印のどれかなら表示しない
+//   ×：退会　△：休会　〇：以前の印（休会・退会の区別なし。書き換えが済むまでの間も表示しない）
+// ※ 同じ印の一覧が、Discordのツール（tankyutown/Tankyutown の member_room/member_room.py）にもある。変えるときは両方を直す
+const INACTIVE_MARKS = "×✕✖╳△▲〇○◯●";
+function isInactive(value) {
+  const c = String(value || "").trim().charAt(0);
+  return c !== "" && INACTIVE_MARKS.includes(c);
+}
+
 // 取得したJSON行データを画面用のデータ構造に変換して反映
 function processMemberRows(rows) {
   allMembers = rows.map(row => {
@@ -749,7 +759,7 @@ function processMemberRows(rows) {
     // 居住地は「・」区切りで複数登録できる（探究タグと同じ書式）
     m.locTags = m.loc.split("・").map(t=>t.trim()).filter(Boolean);
     return m;
-  }).filter(m => m.name && m.onLeave !== "〇");
+  }).filter(m => m.name && !isInactive(m.onLeave));
   computeOrLoadBaseLayout();
   buildTagFilters();
   applyFilters();
