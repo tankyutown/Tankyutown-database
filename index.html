@@ -634,7 +634,7 @@ body {
       </div>
     </div>
     <div class="popup-section"><div class="popup-label">入会日</div><div class="popup-value" id="pJoined"></div></div>
-    <div class="popup-section"><div class="popup-label">居住地 / 誕生日 / MBTI</div><div class="popup-value" id="pBasic"></div></div>
+    <div class="popup-section"><div class="popup-label">主な活動地域 / 誕生日 / MBTI</div><div class="popup-value" id="pBasic"></div></div>
     <div class="popup-section"><div class="popup-label">職業・取組</div><div class="popup-value" id="pWork"></div></div>
     <div class="popup-section"><div class="popup-label">趣味・好きなこと</div><div class="popup-value" id="pHobby"></div></div>
     <div class="popup-section"><div class="popup-label">探究したいこと</div><div class="popup-value" id="pTankyuu"></div></div>
@@ -653,7 +653,7 @@ const FIELD_MAP = {
   "入会日":   "joined",
   "名前":     "name",
   "探究ネーム": "tanq",
-  "居住地":   "loc",
+  "主な活動地域": "loc",
   "誕生日":   "birthday",
   "MBTI":     "mbti",
   "SNSリンク": "sns",
@@ -695,12 +695,33 @@ Object.entries(REGION_GROUPS).forEach(([region, prefs]) => {
     if (short !== pref) PREF_TO_REGION[short] = region;
   });
 });
+// 「東京都渋谷区」「神奈川（横浜）」のように都道府県名で始まる書き方は、その都道府県にまとめる
+// （「東京」と「東京都」も同じ「東京都」にそろえる）。長い名前から先に試す
+const PREF_PREFIXES = Object.keys(PREF_TO_REGION).sort((a, b) => b.length - a.length);
+const FULL_PREF = {};
+Object.values(REGION_GROUPS).flat().forEach(pref => {
+  FULL_PREF[pref] = pref;
+  FULL_PREF[pref.replace(/(都|府|県)$/, "")] = pref;
+});
+function normalizeLoc(locTag) {
+  const hit = PREF_PREFIXES.find(p => locTag.startsWith(p));
+  return hit ? FULL_PREF[hit] : locTag;
+}
+// 「主な活動地域」の文字を、絞り込み用のタグに分ける。
+// 「・」のほか「、」「,」「/」区切りも受け付ける
+function splitLocTags(loc) {
+  return [...new Set(
+    String(loc || "").split(/[・、,，\/／]+/).map(t => normalizeLoc(t.trim())).filter(Boolean)
+  )];
+}
 // 都道府県名・地域名のいずれにも一致しない場合は「海外」とみなす
 function getRegion(locTag) {
   // 都道府県名 → 地方区分の変換
   if (PREF_TO_REGION[locTag]) return PREF_TO_REGION[locTag];
   // 地方名そのものが入力されていた場合（例：「近畿地方」「関東地方」）はそのまま返す
   if (REGION_GROUPS[locTag]) return locTag;
+  // 「関東」「近畿」のように「地方」を省いた書き方
+  if (REGION_GROUPS[locTag + "地方"]) return locTag + "地方";
   return "海外";
 }
 
@@ -759,8 +780,8 @@ function processMemberRows(rows) {
     // 休会・退会の印。見出しを「休会？」から「休会・退会」に変えた途中でも動くよう、両方を見る
     // ※ GAS（gas/member_directory.gs）でも休会・退会の人は除いているので、ここは念のための二重チェック
     m.onLeave = String(row["休会・退会"] ?? row["休会？"] ?? "").trim();
-    // 居住地は「・」区切りで複数登録できる（探究タグと同じ書式）
-    m.locTags = m.loc.split("・").map(t=>t.trim()).filter(Boolean);
+    // 主な活動地域は「・」区切りで複数登録できる（探究タグと同じ書式）
+    m.locTags = splitLocTags(m.loc);
     return m;
   }).filter(m => m.name && !isInactive(m.onLeave));
   computeOrLoadBaseLayout();
@@ -1024,7 +1045,7 @@ function applyFilters() {
     } else if (activeLocFilter.type === "pref") {
       matchLoc = m.locTags.includes(activeLocFilter.value);
     }
-    const matchSearch = !q || m.name.toLowerCase().includes(q) || m.tanq.toLowerCase().includes(q) || m.tags.some(t=>t.toLowerCase().includes(q)) || m.locTags.some(t=>t.toLowerCase().includes(q)) || m.work.toLowerCase().includes(q) || m.hobby.toLowerCase().includes(q) || m.tankyuu.toLowerCase().includes(q) || m.msg.toLowerCase().includes(q) || (m.interviewSummary||"").toLowerCase().includes(q) || (m.interviewFull||"").toLowerCase().includes(q);
+    const matchSearch = !q || m.name.toLowerCase().includes(q) || m.tanq.toLowerCase().includes(q) || m.tags.some(t=>t.toLowerCase().includes(q)) || m.locTags.some(t=>t.toLowerCase().includes(q)) || m.loc.toLowerCase().includes(q) || m.work.toLowerCase().includes(q) || m.hobby.toLowerCase().includes(q) || m.tankyuu.toLowerCase().includes(q) || m.msg.toLowerCase().includes(q) || (m.interviewSummary||"").toLowerCase().includes(q) || (m.interviewFull||"").toLowerCase().includes(q);
     return matchTag && matchLoc && matchSearch;
   });
   filteredMembers = sortMembers(filteredMembers);

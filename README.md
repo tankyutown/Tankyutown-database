@@ -20,6 +20,7 @@
 ## 直すとき
 
 - **表示する項目を足す** … `index.html` の `FIELD_MAP` と、`gas/member_directory.gs` の `PUBLIC_COLUMNS` の両方に足す。
+- **地域の絞り込み** … 探究者DBの「主な活動地域」列を使う。「・」「、」「,」「/」で区切り、都道府県名で始まる書き方（「東京」「東京都渋谷区」など）はその都道府県（「東京都」）にまとめる。都道府県名・地方名のどれにも当てはまらないものは「海外」に入る。
 - **休会・退会の印を変える** … `gas/member_directory.gs`・`index.html` の `INACTIVE_MARKS` と、
   Discordのツール（tankyutown/Tankyutown の `member_room/member_room.py` の `WITHDRAWN_MARKS`・`LEAVE_MARKS`）を全部直す。
 - **GAS を直したら** … `gas/member_directory.gs` の中身を Apps Script のエディタに丸ごと貼り替えて保存し、

@@ -25,7 +25,7 @@ const INACTIVE_MARKS = "×✕✖╳△▲〇○◯●";
 
 // Webページに渡す列（index.html の FIELD_MAP と同じ見出し）
 const PUBLIC_COLUMNS = [
-  "入会日", "名前", "探究ネーム", "居住地", "誕生日", "MBTI", "SNSリンク",
+  "入会日", "名前", "探究ネーム", "主な活動地域", "誕生日", "MBTI", "SNSリンク",
   "職業・取組紹介", "趣味・特技・好きなこと", "探究したいこと・やってみたいこと", "皆へ一言",
   "探究タグ", "写真URL",
   "インタビュー本文", "インタビュー画像URL", "インタビュー概要", "インタビュー担当者",
@@ -35,7 +35,7 @@ const PUBLIC_COLUMNS = [
 // （CacheServiceは1件あたり100KBまでのため、余裕を持って90,000文字に分割）
 const CACHE_CHUNK_SIZE = 90000;
 const CACHE_TTL_SECONDS = 300; // キャッシュ保持時間（5分）
-const MEMBER_CACHE_KEY = "memberDirectoryData_v2"; // 渡す中身を変えたら、名前を変える（古いキャッシュを使わないため）
+const MEMBER_CACHE_KEY = "memberDirectoryData_v3"; // 渡す中身を変えたら、名前を変える（古いキャッシュを使わないため）
 /* ============================================================ */
 
 // 探究者DBシートのデータをJSON配列として返す関数
