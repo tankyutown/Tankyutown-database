@@ -651,6 +651,8 @@ body {
 // ※ 項目を足すときは、GAS（gas/member_directory.gs）の PUBLIC_COLUMNS にも足す（GASが渡す列だけが届く）
 const FIELD_MAP = {
   "入会日":   "joined",
+  "会員番号": "memberNo",   // 入会順の並び替えに使う（画面には出さない）
+  "読み仮名": "yomi",       // 探究ネーム順の並び替えに使う（画面には出さない）
   "名前":     "name",
   "探究ネーム": "tanq",
   "主な活動地域": "loc",
@@ -822,26 +824,30 @@ function formatDate(val) {
 //          MM/DD、M月D日、「非公開」
 function parseBirthdayMD(val) {
   if (!val || val.includes("非公開")) return null;
+  // 全角数字・全角記号を半角にそろえ、空白を取る（「１２／３」「12 月 3 日」なども読めるように）
+  val = String(val).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[／]/g, "/").replace(/[－ー−]/g, "-").replace(/[.．]/g, "/").replace(/\s+/g, "");
+  const ok = md => (md.m >= 1 && md.m <= 12 && md.d >= 1 && md.d <= 31) ? md : null;
 
   // gviz の Date(...) 形式（時刻が付く場合も先頭3つだけ見る）
   let match = val.match(/Date\((\d+),(\d+),(\d+)/);
   if (match) {
-    return { m: Number(match[2]) + 1, d: Number(match[3]) };
+    return ok({ m: Number(match[2]) + 1, d: Number(match[3]) });
   }
   // YYYY/MM/DD・YYYY-MM-DD・YYYY年M月D日
   match = val.match(/^\d{4}[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
   if (match) {
-    return { m: Number(match[1]), d: Number(match[2]) };
+    return ok({ m: Number(match[1]), d: Number(match[2]) });
   }
   // MM/DD・MM-DD（年なし）
   match = val.match(/^(\d{1,2})[\/\-](\d{1,2})$/);
   if (match) {
-    return { m: Number(match[1]), d: Number(match[2]) };
+    return ok({ m: Number(match[1]), d: Number(match[2]) });
   }
-  // M月D日（年なし）
-  match = val.match(/(\d{1,2})月(\d{1,2})日/);
+  // M月D日（年なし。「日」がなくてもよい）
+  match = val.match(/(\d{1,2})月(\d{1,2})(日|$)/);
   if (match) {
-    return { m: Number(match[1]), d: Number(match[2]) };
+    return ok({ m: Number(match[1]), d: Number(match[2]) });
   }
   return null;
 }
@@ -854,10 +860,10 @@ function formatBirthday(val) {
 }
 
 // ---- 誕生日を「月日」のみの数値に変換（並び替え用） ----
-// 1月1日→101, 12月31日→1231。非公開・未入力は最後尾(9999)に。
+// 1月1日→101, 12月31日→1231。非公開・未入力・読めないものは null（並び順にかかわらず末尾に出す）
 function birthdayToNum(val) {
   const md = parseBirthdayMD(val);
-  if (!md) return 9999;
+  if (!md) return null;
   return md.m * 100 + md.d;
 }
 
@@ -872,8 +878,8 @@ function dateToNum(val) {
     const d = Number(match[3]);
     return y * 10000 + m * 100 + d;
   }
-  // Apps Scriptが返す YYYY-MM-DD 形式
-  match = val.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  // Apps Scriptが返す YYYY-MM-DD 形式、シートの文字の YYYY年M月D日・YYYY/MM/DD 形式
+  match = val.match(/^(\d{4})[-\/年](\d{1,2})[-\/月](\d{1,2})/);
   if (match) {
     return Number(match[1]) * 10000 + Number(match[2]) * 100 + Number(match[3]);
   }
@@ -1020,17 +1026,38 @@ function setSort(key, dir) {
   applyFilters();
 }
 
+// 入会順の基準：会員番号（数字）。会員番号がない人は入会日で比べ、会員番号のある人の後ろ（古い順なら末尾）に置く
+function memberNoOf(m) {
+  const n = parseFloat(String(m.memberNo || "").replace(/[^\d.]/g, ""));
+  return Number.isFinite(n) ? n : null;
+}
+// 探究ネーム順の基準：読み仮名（カタカナはひらがなにそろえる）。読み仮名がなければ探究ネーム
+function nameKeyOf(m) {
+  const k = (m.yomi || m.tanq || "").trim();
+  return k.replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+}
 function sortMembers(arr) {
+  const flip = sortDir === "asc" ? 1 : -1;
   return [...arr].sort((a, b) => {
-    let cmp;
     if (sortKey === "joined") {
-      cmp = dateToNum(a.joined) - dateToNum(b.joined);
-    } else if (sortKey === "birthday") {
-      cmp = birthdayToNum(a.birthday) - birthdayToNum(b.birthday);
-    } else {
-      cmp = (a[sortKey] || "").localeCompare(b[sortKey] || "", "ja");
+      const na = memberNoOf(a), nb = memberNoOf(b);
+      if (na !== null && nb !== null) return flip * (na - nb);
+      if (na !== null || nb !== null) return na !== null ? -1 : 1;
+      return flip * (dateToNum(a.joined) - dateToNum(b.joined));
     }
-    return sortDir === "asc" ? cmp : -cmp;
+    if (sortKey === "birthday") {
+      const ba = birthdayToNum(a.birthday), bb = birthdayToNum(b.birthday);
+      // 誕生日が空・読めない人は、1月⇒12月でも12月⇒1月でも末尾
+      if (ba === null || bb === null) {
+        if (ba === null && bb === null) return nameKeyOf(a).localeCompare(nameKeyOf(b), "ja");
+        return ba === null ? 1 : -1;
+      }
+      return flip * (ba - bb) || nameKeyOf(a).localeCompare(nameKeyOf(b), "ja");
+    }
+    if (sortKey === "tanq") {
+      return flip * nameKeyOf(a).localeCompare(nameKeyOf(b), "ja");
+    }
+    return flip * (a[sortKey] || "").localeCompare(b[sortKey] || "", "ja");
   });
 }
  
