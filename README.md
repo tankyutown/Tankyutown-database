@@ -1,0 +1,26 @@
+# 探究者DB（メンバー向けWebページ）
+
+スプレッドシート「探究者DB」から、メンバーに見せてよい情報だけを取り出して表示するWebページです（GitHub Pages で公開）。
+
+| ファイル | 中身 |
+|---|---|
+| `index.html` | Webページ本体。冒頭の `APPS_SCRIPT_URL` の GAS からデータを読み込んで表示する |
+| `gas/member_directory.gs` | データを渡す GAS（Apps Script）の**控え**。本物は Apps Script のエディタにある |
+| `tests/member_directory.test.js` | GAS の処理の確認（`node tests/member_directory.test.js`） |
+
+## データの流れ
+
+探究者DB（スプレッドシート） → GAS `getMemberDirectoryJson`（`?page=members`） → `index.html`
+
+- GAS は、休会・退会の人（A列「休会・退会」の1文字目が ×・△・〇）を除き、`PUBLIC_COLUMNS` の列だけを渡す。
+  Discord ID などページで使わない列は、外に出さない。
+- `index.html` は、念のためもう一度、休会・退会の人を除いて表示する。
+
+## 直すとき
+
+- **表示する項目を足す** … `index.html` の `FIELD_MAP` と、`gas/member_directory.gs` の `PUBLIC_COLUMNS` の両方に足す。
+- **休会・退会の印を変える** … `gas/member_directory.gs`・`index.html` の `INACTIVE_MARKS` と、
+  Discordのツール（tankyutown/Tankyutown の `member_room/member_room.py` の `WITHDRAWN_MARKS`・`LEAVE_MARKS`）を全部直す。
+- **GAS を直したら** … `gas/member_directory.gs` の中身を Apps Script のエディタに丸ごと貼り替えて保存し、
+  「デプロイ」→「デプロイを管理」→ 鉛筆マーク →「バージョン：新バージョン」→「デプロイ」（URLは変わらない）。
+  反映まで、GAS のキャッシュで最大5分かかる。

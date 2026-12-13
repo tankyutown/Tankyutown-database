@@ -1,0 +1,9 @@
+# CLAUDE.md — このリポジトリで作業する Claude Code への指示
+
+探究タウンの「探究者DB」をメンバー向けに表示するWebページです。まず `README.md` を読んでください。
+作業の決まり（日本語で会話する・作業ブランチ・「mainにマージしてください」でだけマージ・秘密と個人情報の扱い）は、
+Discordのツールのリポジトリ（tankyutown/Tankyutown）の `CLAUDE.md` と同じです。
+
+- **メンバーには未成年もいる。** GAS からページに渡す列（`PUBLIC_COLUMNS`）を増やすときは、メンバーに見せてよい情報か確かめる。
+- `gas/member_directory.gs` は控え。変えたら、依頼者に Apps Script への貼り替えと「新バージョン」でのデプロイを頼む。
+- 変えたら `node tests/member_directory.test.js` を流す。ページはブラウザで開いて、偽のデータで表示を確かめる。

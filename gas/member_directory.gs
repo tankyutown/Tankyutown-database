@@ -1,0 +1,130 @@
+/* ============================================================
+   探究者DB メンバー一覧 用（Webページ index.html にデータを渡す）
+   ============================================================
+   ※ このファイルは、Apps Script に貼っているコードの「控え」です。
+     直したら、Apps Script のエディタに丸ごと貼り替えて保存し、
+     「デプロイ」→「デプロイを管理」→ 鉛筆マーク →「バージョン: 新バージョン」→「デプロイ」で反映します
+     （URL は変わりません）。
+
+   ■ Webページに渡すもの
+     ・A列「休会・退会」の1文字目が ×（退会）・△（休会）・〇（以前の印）の人は渡さない
+     ・PUBLIC_COLUMNS に書いた列だけを渡す（Discord ID・メモなど、ページで使わない列は外に出さない）
+       → Webページに新しい項目を出したいときは、ここと index.html の FIELD_MAP の両方に足す
+
+   ★ 設定 — シート名・列名を変えた場合はここを変更してください
+   ============================================================ */
+const MEMBER_SHEET_NAME = "探究者DB";
+
+// 休会・退会の列の見出し（A列）。見出しを変える途中でも動くよう、古い見出しも並べておく
+const STATUS_HEADERS = ["休会・退会", "休会？"];
+
+// この印で始まる人は、在籍していないので渡さない（×：退会　△：休会　〇：以前の印）
+// ※ 同じ一覧が index.html と、Discordのツール（tankyutown/Tankyutown の member_room/member_room.py）にもある。変えるときは全部直す
+const INACTIVE_MARKS = "×✕✖╳△▲〇○◯●";
+
+// Webページに渡す列（index.html の FIELD_MAP と同じ見出し）
+const PUBLIC_COLUMNS = [
+  "入会日", "名前", "探究ネーム", "居住地", "誕生日", "MBTI", "SNSリンク",
+  "職業・取組紹介", "趣味・特技・好きなこと", "探究したいこと・やってみたいこと", "皆へ一言",
+  "探究タグ", "写真URL",
+  "インタビュー本文", "インタビュー画像URL", "インタビュー概要", "インタビュー担当者",
+];
+
+// キャッシュの1チャンクあたりの最大文字数
+// （CacheServiceは1件あたり100KBまでのため、余裕を持って90,000文字に分割）
+const CACHE_CHUNK_SIZE = 90000;
+const CACHE_TTL_SECONDS = 300; // キャッシュ保持時間（5分）
+const MEMBER_CACHE_KEY = "memberDirectoryData_v2"; // 渡す中身を変えたら、名前を変える（古いキャッシュを使わないため）
+/* ============================================================ */
+
+// 探究者DBシートのデータをJSON配列として返す関数
+// ※ doGet という名前は使わない（他のツールと衝突するため）
+function getMemberDirectoryJson() {
+  const cache = CacheService.getScriptCache();
+
+  // キャッシュがあれば、Spreadsheetを読まずに即返す
+  const cachedJson = readFromCache(cache, MEMBER_CACHE_KEY);
+  if (cachedJson) {
+    return ContentService
+      .createTextOutput(cachedJson)
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MEMBER_SHEET_NAME);
+  const data = sheet.getDataRange().getValues();
+  const json = JSON.stringify(buildMemberList(data, Session.getScriptTimeZone()));
+
+  // 分割してキャッシュに保存（失敗してもエラーにはしない）
+  writeToCache(cache, MEMBER_CACHE_KEY, json);
+
+  return ContentService
+    .createTextOutput(json)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// シートの値（1行目が見出し）→ Webページに渡すメンバーの配列
+function buildMemberList(data, timeZone) {
+  const headers = data[0].map(h => String(h).trim());   // 1行目をヘッダーとして使用
+  const rows = data.slice(1);                           // 2行目以降がデータ
+
+  let statusCol = -1;
+  for (const h of STATUS_HEADERS) {
+    statusCol = headers.indexOf(h);
+    if (statusCol >= 0) break;
+  }
+  if (statusCol < 0) statusCol = 0;   // 見出しが見つからなくても、A列を休会・退会の列とみなす
+
+  const columns = PUBLIC_COLUMNS
+    .map(name => ({ name: name, index: headers.indexOf(name) }))
+    .filter(c => c.index >= 0);
+
+  return rows
+    .filter(row => !isInactive(row[statusCol]))   // 休会・退会の人は渡さない
+    .map(row => {
+      const obj = {};
+      columns.forEach(c => {
+        let val = row[c.index];
+        // 日付型は YYYY-MM-DD の文字列に変換して返す
+        if (val instanceof Date) {
+          val = Utilities.formatDate(val, timeZone, "yyyy-MM-dd");
+        }
+        obj[c.name] = val;
+      });
+      return obj;
+    })
+    .filter(m => m["名前"]); // 名前が空の行は除外
+}
+
+function isInactive(value) {
+  const c = String(value == null ? "" : value).trim().charAt(0);
+  return c !== "" && INACTIVE_MARKS.indexOf(c) >= 0;
+}
+
+// ---- キャッシュ書き込み（チャンク分割） ----
+function writeToCache(cache, key, value) {
+  try {
+    const chunkCount = Math.ceil(value.length / CACHE_CHUNK_SIZE);
+    cache.put(key + "_count", String(chunkCount), CACHE_TTL_SECONDS);
+    for (let i = 0; i < chunkCount; i++) {
+      const chunk = value.substring(i * CACHE_CHUNK_SIZE, (i + 1) * CACHE_CHUNK_SIZE);
+      cache.put(key + "_" + i, chunk, CACHE_TTL_SECONDS);
+    }
+  } catch (err) {
+    // キャッシュ保存に失敗しても処理は継続する（次回また保存を試みる）
+  }
+}
+
+// ---- キャッシュ読み込み（チャンク結合） ----
+function readFromCache(cache, key) {
+  const countStr = cache.get(key + "_count");
+  if (!countStr) return null;
+
+  const chunkCount = Number(countStr);
+  let result = "";
+  for (let i = 0; i < chunkCount; i++) {
+    const chunk = cache.get(key + "_" + i);
+    if (chunk == null) return null; // 一部でも欠けていればキャッシュ無効
+    result += chunk;
+  }
+  return result;
+}
