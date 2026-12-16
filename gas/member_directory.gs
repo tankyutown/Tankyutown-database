@@ -16,7 +16,7 @@
      ・スクリプト プロパティ MEMBER_DIRECTORY_PASSPHRASE に合言葉を入れる（8文字以上）。
        ページから届いた合言葉が一致したときだけデータを返す。未設定なら、だれにも返さない。
      ・合言葉を変えるときは、このプロパティを書き換えるだけ（再デプロイ不要）。
-     ・呼び出し側（doGet の「?page=members」の振り分け）は getMemberDirectoryJson(e) と e を渡すこと。
+     ・ページからの問い合わせは、このファイルの doGet(e) が受け取る（このプロジェクトの doGet はここだけ）。
 
    ★ 設定 — シート名・列名を変えた場合はここを変更してください
    ============================================================ */
@@ -67,7 +67,15 @@ function jsonOutput(value) {
 }
 
 // 探究者DBシートのデータをJSON配列として返す関数（合言葉が合うときだけ）
-// ※ doGet という名前は使わない（他のツールと衝突するため）。doGet からは getMemberDirectoryJson(e) と呼ぶ
+// ページ（index.html）からの問い合わせの入り口。「?page=members&pass=合言葉」で呼ばれる
+// ※ この Apps Script のプロジェクトで doGet はここだけ。ほかのファイルに doGet を書かない（2つあると片方しか動かない）
+function doGet(e) {
+  const page = e && e.parameter ? e.parameter.page : "";
+  if (page === "members") return getMemberDirectoryJson(e);
+  return jsonOutput({ error: "unknown_page" });
+}
+
+// 探究者DBのデータを返す（合言葉が合うときだけ）
 function getMemberDirectoryJson(e) {
   if (!e || !e.parameter) {
     // 呼び出し側が e を渡していない（doGet の修正漏れ）。データは返さない

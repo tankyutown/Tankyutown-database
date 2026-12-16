@@ -43,7 +43,7 @@ console.log('gas member_directory: OK', keys.length, 'columns');
     Session: { getScriptTimeZone: () => 'Asia/Tokyo' },
   };
   const names = Object.keys(stubs);
-  const g = new Function(...names, src + '; return {getMemberDirectoryJson, checkPassphrase};')(...names.map(n => stubs[n]));
+  const g = new Function(...names, src + '; return {getMemberDirectoryJson, checkPassphrase, doGet};')(...names.map(n => stubs[n]));
   const call = (e) => JSON.parse(g.getMemberDirectoryJson(e).text);
 
   assert.deepStrictEqual(call(undefined), { error: 'no_request' });
@@ -58,5 +58,9 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   // 全角数字・前後の空白は違いとみなさない
   assert.deepStrictEqual(call({ parameter: { pass: ' たんきゅうタウン２０２６ ' } }), [{ '名前': 'ざいせき' }]);
   assert.strictEqual(sheetReads, 1);
+  // doGet：page=members のときだけ渡す。ほかの page には何も返さない
+  assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'members', pass: 'たんきゅうタウン2026' } }).text), [{ '名前': 'ざいせき' }]);
+  assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'other', pass: 'たんきゅうタウン2026' } }).text), { error: 'unknown_page' });
+  assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'members', pass: 'ちがう合言葉です' } }).text), { error: 'wrong_passphrase' });
   console.log('gas member_directory: passphrase OK');
 }
