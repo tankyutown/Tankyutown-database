@@ -438,34 +438,49 @@ body {
   transition: transform 0.2s;
 }
 .overlay.show .popup { transform: translateY(0); }
-.popup-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--text-muted);
-  font-size: 20px;
-  line-height: 1;
+/* 閉じる・画像コピーのボタン。下までスクロールしても右上に残る（高さ0の帯を上に貼り付けている） */
+.popup-actions {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: -0.5rem -0.5rem 0 0;
 }
-.popup-copy-img {
-  position: absolute;
-  top: 12px;
-  right: 44px;
-  background: none;
+.popup-close, .popup-copy-img {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
   cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-  padding: 2px 6px;
   color: var(--text-muted);
+  line-height: 1;
+  padding: 0;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
+.popup-close { font-size: 18px; }
+.popup-copy-img { font-size: 14px; }
+.popup-close:hover { background: var(--accent-light); border-color: var(--accent-mid); color: var(--accent); }
 .popup-copy-img:hover { background: var(--accent-light); border-color: var(--accent-mid); color: var(--accent); }
 .popup-copy-img.copied { background: var(--accent-light); border-color: var(--accent-mid); color: var(--accent); }
-.popup-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+.popup-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; padding-right: 76px; }
+/* メンバールーム（Discord）へのボタン */
+.popup-room { margin: -0.25rem 0 1rem; }
+.room-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 700; text-decoration: none;
+  color: #fff; background: var(--accent);
+  padding: 8px 16px; border-radius: var(--radius-pill);
+  transition: opacity 0.15s;
+}
+.room-btn:hover { opacity: 0.85; }
 .popup-avatar { width: 52px; height: 52px; font-size: 16px; flex-shrink: 0; }
 .popup-name { font-size: 16px; font-weight: 700; color: var(--text); }
 .popup-tanq { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
@@ -560,6 +575,23 @@ body {
   .header { padding: 0 1rem; }
   .controls { padding: 1rem 1rem 0; }
   .view { padding: 1rem 1rem 2rem; }
+  /* スマホでは、ポップアップを画面の下から出す。上に暗い余白を必ず残し、そこをタップすると閉じる */
+  .overlay { align-items: flex-end; }
+  .popup {
+    width: 100%;
+    max-width: 100%;
+    max-height: 78vh;
+    max-height: 78dvh;
+    border-radius: var(--radius) var(--radius) 0 0;
+    border-bottom: none;
+    padding: 1.25rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    transform: translateY(24px);
+  }
+  .popup::before {
+    /* 引き出しのつまみ（下から出てきたものだと分かるように） */
+    content: ""; display: block; width: 40px; height: 4px; border-radius: 2px;
+    background: var(--border-strong); margin: -0.5rem auto 0.75rem;
+  }
 }
 
 /* ---- 合言葉の入力 ---- */
@@ -642,8 +674,10 @@ body {
 
 <div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
   <div class="popup" id="popup">
-    <button class="popup-close" onclick="closePopup()" aria-label="閉じる">×</button>
-    <button class="popup-copy-img" id="copyImgBtn" onclick="copyMemberImage()" title="アイコン画像をコピー" aria-label="画像をコピー">📋</button>
+    <div class="popup-actions">
+      <button class="popup-copy-img" id="copyImgBtn" onclick="copyMemberImage()" title="アイコン画像をコピー" aria-label="画像をコピー">📋</button>
+      <button class="popup-close" onclick="closePopup()" aria-label="閉じる">×</button>
+    </div>
     <div class="popup-header">
       <div class="avatar popup-avatar" id="pAvatar"></div>
       <div>
@@ -652,6 +686,7 @@ body {
         <div class="popup-gen" id="pGen"></div>
       </div>
     </div>
+    <div class="popup-room" id="pRoom"></div>
     <div class="popup-section"><div class="popup-label">入会日</div><div class="popup-value" id="pJoined"></div></div>
     <div class="popup-section"><div class="popup-label">主な活動地域 / 誕生日 / MBTI</div><div class="popup-value" id="pBasic"></div></div>
     <div class="popup-section"><div class="popup-label">職業・取組</div><div class="popup-value" id="pWork"></div></div>
@@ -685,6 +720,7 @@ const FIELD_MAP = {
   "探究タグ":  "tags",
   "世代タグ":  "gen",       // 例：🏫高校生（カードと詳細に表示）
   "写真URL":  "photo",
+  "thread_url": "room",     // メンバールームのリンク（詳細のポップアップにボタンで表示。カードには出さない）
   "インタビュー本文":   "interviewFull",
   "インタビュー画像URL": "interviewPhoto",
   "インタビュー概要":   "interviewSummary",
@@ -1593,8 +1629,41 @@ function openPopup(m) {
     a.textContent = url.hostname;
     pSns.appendChild(a);
   });
+  renderRoomButton(m);
   renderInterviewSection(m);
-  document.getElementById("overlay").classList.add("show");
+  const overlay = document.getElementById("overlay");
+  const popup = document.getElementById("popup");
+  popup.scrollTop = 0;
+  // スマホの「戻る」でポップアップを閉じられるよう、履歴に1つ積む（開いたままほかの人を開いたときは積まない）
+  if (!overlay.classList.contains("show") && !(history.state && history.state.popup)) {
+    try { history.pushState({ popup: true }, ""); } catch (e) { /* 使えないブラウザでは何もしない */ }
+  }
+  overlay.classList.add("show");
+}
+
+// メンバールーム（Discordのフォーラムのスレッド）へのボタン。リンクがある人だけに出す
+// Discord のリンク（https://discord.com/…）だけをボタンにする（ほかの文字が入っていても開かせない）
+function renderRoomButton(m) {
+  const pRoom = document.getElementById("pRoom");
+  pRoom.innerHTML = "";
+  const url = roomUrl(m.room);
+  pRoom.style.display = url ? "" : "none";
+  if (!url) return;
+  const a = document.createElement("a");
+  a.className = "room-btn";
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.textContent = "💬 メンバールームを開く";
+  pRoom.appendChild(a);
+}
+function roomUrl(value) {
+  let url;
+  try { url = new URL(String(value || "").trim()); } catch (e) { return ""; }
+  if (url.protocol !== "https:") return "";
+  const host = url.hostname.toLowerCase();
+  if (host !== "discord.com" && !host.endsWith(".discord.com") && host !== "discordapp.com") return "";
+  return url.href;
 }
 
 // "### ■見出し\n本文..." の形式のテキストを、見出しごとのブロックに分割する
@@ -1669,7 +1738,19 @@ function renderInterviewMarkdown(str) {
   const escaped = escapeHtml(str);
   return escaped.replace(/\*\*([^\*]+)\*\*/g, "<strong>$1</strong>");
 }
-function closePopup() { document.getElementById("overlay").classList.remove("show"); }
+function closePopup() {
+  const overlay = document.getElementById("overlay");
+  if (!overlay.classList.contains("show")) return;
+  overlay.classList.remove("show");
+  // 開いたときに積んだ履歴を戻す（「戻る」で閉じたときは、もう戻っているので何もしない）
+  if (history.state && history.state.popup) history.back();
+}
+// スマホの「戻る」（ブラウザの戻る）でポップアップを閉じる
+window.addEventListener("popstate", () => {
+  document.getElementById("overlay").classList.remove("show");
+});
+// Esc キーでも閉じる
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePopup(); });
 function handleOverlayClick(e) { if(e.target===document.getElementById("overlay")) closePopup(); }
  
 // ---- キャッシュクリア＆再読み込み ----
