@@ -7,6 +7,7 @@
 | `index.html` | Webページ本体。冒頭の `APPS_SCRIPT_URL` の GAS からデータを読み込んで表示する |
 | `gas/member_directory.gs` | データを渡す GAS（Apps Script）の**控え**。本物は Apps Script のエディタにある |
 | `tests/member_directory.test.js` | GAS の処理の確認（`node tests/member_directory.test.js`） |
+| `images/` | 左上のアイコン（Qたん）とタブのアイコン。Googleドライブの画像に頼らず、リポジトリに置く |
 
 ## データの流れ
 
