@@ -66,7 +66,6 @@ function jsonOutput(value) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// 探究者DBシートのデータをJSON配列として返す関数（合言葉が合うときだけ）
 // ページ（index.html）からの問い合わせの入り口。「?page=members&pass=合言葉」で呼ばれる
 // ※ この Apps Script のプロジェクトで doGet はここだけ。ほかのファイルに doGet を書かない（2つあると片方しか動かない）
 function doGet(e) {
