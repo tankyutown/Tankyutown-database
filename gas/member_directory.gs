@@ -12,6 +12,12 @@
      ・PUBLIC_COLUMNS に書いた列だけを渡す（Discord ID・メモなど、ページで使わない列は外に出さない）
        → Webページに新しい項目を出したいときは、ここと index.html の FIELD_MAP の両方に足す
 
+   ■ 合言葉（メンバー以外に見せないため）
+     ・スクリプト プロパティ MEMBER_DIRECTORY_PASSPHRASE に合言葉を入れる（8文字以上）。
+       ページから届いた合言葉が一致したときだけデータを返す。未設定なら、だれにも返さない。
+     ・合言葉を変えるときは、このプロパティを書き換えるだけ（再デプロイ不要）。
+     ・呼び出し側（doGet の「?page=members」の振り分け）は getMemberDirectoryJson(e) と e を渡すこと。
+
    ★ 設定 — シート名・列名を変えた場合はここを変更してください
    ============================================================ */
 const MEMBER_SHEET_NAME = "探究者DB";
@@ -35,21 +41,50 @@ const PUBLIC_COLUMNS = [
 // （CacheServiceは1件あたり100KBまでのため、余裕を持って90,000文字に分割）
 const CACHE_CHUNK_SIZE = 90000;
 const CACHE_TTL_SECONDS = 300; // キャッシュ保持時間（5分）
-const MEMBER_CACHE_KEY = "memberDirectoryData_v4"; // 渡す中身を変えたら、名前を変える（古いキャッシュを使わないため）
+const MEMBER_CACHE_KEY = "memberDirectoryData_v5"; // 渡す中身を変えたら、名前を変える（古いキャッシュを使わないため）
 /* ============================================================ */
 
-// 探究者DBシートのデータをJSON配列として返す関数
-// ※ doGet という名前は使わない（他のツールと衝突するため）
-function getMemberDirectoryJson() {
+// 合言葉を入れておくスクリプト プロパティの名前と、合言葉の最低の長さ
+const PASSPHRASE_PROPERTY = "MEMBER_DIRECTORY_PASSPHRASE";
+const PASSPHRASE_MIN_LENGTH = 8;
+
+// 全角・半角や前後の空白の違いで弾かれないようにそろえる
+function normalizePassphrase(value) {
+  return String(value == null ? "" : value).normalize("NFKC").trim();
+}
+
+// 合言葉の確認。戻り値: "ok" / "not_configured"（GAS側が未設定・短すぎる） / "wrong"
+function checkPassphrase(given, expected) {
+  const want = normalizePassphrase(expected);
+  if (want.length < PASSPHRASE_MIN_LENGTH) return "not_configured";
+  return normalizePassphrase(given) === want ? "ok" : "wrong";
+}
+
+function jsonOutput(value) {
+  return ContentService
+    .createTextOutput(typeof value === "string" ? value : JSON.stringify(value))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// 探究者DBシートのデータをJSON配列として返す関数（合言葉が合うときだけ）
+// ※ doGet という名前は使わない（他のツールと衝突するため）。doGet からは getMemberDirectoryJson(e) と呼ぶ
+function getMemberDirectoryJson(e) {
+  if (!e || !e.parameter) {
+    // 呼び出し側が e を渡していない（doGet の修正漏れ）。データは返さない
+    return jsonOutput({ error: "no_request" });
+  }
+  const expected = PropertiesService.getScriptProperties().getProperty(PASSPHRASE_PROPERTY);
+  const result = checkPassphrase(e.parameter.pass, expected);
+  if (result !== "ok") {
+    if (result === "wrong") Utilities.sleep(1500); // 総当たりで試されにくくする
+    return jsonOutput({ error: result === "wrong" ? "wrong_passphrase" : "not_configured" });
+  }
+
   const cache = CacheService.getScriptCache();
 
   // キャッシュがあれば、Spreadsheetを読まずに即返す
   const cachedJson = readFromCache(cache, MEMBER_CACHE_KEY);
-  if (cachedJson) {
-    return ContentService
-      .createTextOutput(cachedJson)
-      .setMimeType(ContentService.MimeType.JSON);
-  }
+  if (cachedJson) return jsonOutput(cachedJson);
 
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MEMBER_SHEET_NAME);
   const data = sheet.getDataRange().getValues();
@@ -58,9 +93,7 @@ function getMemberDirectoryJson() {
   // 分割してキャッシュに保存（失敗してもエラーにはしない）
   writeToCache(cache, MEMBER_CACHE_KEY, json);
 
-  return ContentService
-    .createTextOutput(json)
-    .setMimeType(ContentService.MimeType.JSON);
+  return jsonOutput(json);
 }
 
 // シートの値（1行目が見出し）→ Webページに渡すメンバーの配列

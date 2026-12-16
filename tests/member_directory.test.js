@@ -29,3 +29,34 @@ const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const keys = Object.keys(eval('(' + html.match(/const FIELD_MAP = (\{[\s\S]*?\});/)[1] + ')'));
 assert.deepStrictEqual(keys.filter(k => !PUBLIC_COLUMNS.includes(k)), []);
 console.log('gas member_directory: OK', keys.length, 'columns');
+
+// 合言葉：合うときだけデータを返し、違う・未設定・e なしのときはシートを読まない
+{
+  let sheetReads = 0, slept = 0, prop = null;
+  const stubs = {
+    Utilities: { formatDate: (d) => d.toISOString().slice(0, 10), sleep: () => { slept++; } },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => prop }) },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ text: t, setMimeType() { return this; } }) },
+    CacheService: { getScriptCache: () => ({ get: () => null, getAll: () => ({}), put() {}, putAll() {} }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => ({ getDataRange: () => ({ getValues: () => {
+      sheetReads++; return [['休会・退会', '名前', 'Discord ID'], ['', 'ざいせき', '111']]; } }) }) }) },
+    Session: { getScriptTimeZone: () => 'Asia/Tokyo' },
+  };
+  const names = Object.keys(stubs);
+  const g = new Function(...names, src + '; return {getMemberDirectoryJson, checkPassphrase};')(...names.map(n => stubs[n]));
+  const call = (e) => JSON.parse(g.getMemberDirectoryJson(e).text);
+
+  assert.deepStrictEqual(call(undefined), { error: 'no_request' });
+  assert.deepStrictEqual(call({ parameter: { pass: 'なんでも' } }), { error: 'not_configured' });
+  prop = 'みじかい';   // 8文字未満は「未設定」と同じ扱い
+  assert.deepStrictEqual(call({ parameter: { pass: 'みじかい' } }), { error: 'not_configured' });
+  prop = 'たんきゅうタウン2026';
+  assert.deepStrictEqual(call({ parameter: { pass: 'ちがう合言葉です' } }), { error: 'wrong_passphrase' });
+  assert.deepStrictEqual(call({ parameter: {} }), { error: 'wrong_passphrase' });
+  assert.strictEqual(slept, 2);
+  assert.strictEqual(sheetReads, 0);
+  // 全角数字・前後の空白は違いとみなさない
+  assert.deepStrictEqual(call({ parameter: { pass: ' たんきゅうタウン２０２６ ' } }), [{ '名前': 'ざいせき' }]);
+  assert.strictEqual(sheetReads, 1);
+  console.log('gas member_directory: passphrase OK');
+}

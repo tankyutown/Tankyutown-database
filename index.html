@@ -554,6 +554,17 @@ body {
   .controls { padding: 1rem 1rem 0; }
   .view { padding: 1rem 1rem 2rem; }
 }
+
+/* ---- 合言葉の入力 ---- */
+.pass-gate { max-width: 360px; margin: 48px auto; padding: 24px; background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--radius); text-align: center; }
+.pass-gate h2 { font-size: 1.1rem; margin: 0 0 8px; }
+.pass-gate p { font-size: .85rem; color: var(--text-muted); margin: 0 0 16px; line-height: 1.6; }
+.pass-gate input { width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); }
+.pass-gate button { margin-top: 12px; padding: 10px 24px; font: inherit; font-weight: bold; cursor: pointer;
+  border: none; border-radius: var(--radius-pill); background: var(--accent); color: #fff; }
+.pass-gate .pass-error { color: #C0392B; font-size: .85rem; margin-top: 10px; min-height: 1.2em; }
 </style>
 </head>
 <body>
@@ -729,8 +740,43 @@ function getRegion(locTag) {
 
 // ---- データ取得 ----
 const MEMBER_CACHE_KEY = "memberDirectoryCache";
+// 合言葉（一度入れたら、この端末に覚えておく。合言葉が変わったら、もう一度聞く）
+const PASS_STORAGE_KEY = "memberDirectoryPass";
+
+// 合言葉の入力画面を出す。入力されたら覚えて、読み込み直す
+function showPassGate(message) {
+  localStorage.removeItem(MEMBER_CACHE_KEY);
+  document.getElementById("headerCount").textContent = "合言葉が必要です";
+  const grid = document.getElementById("cardGrid");
+  grid.innerHTML = `
+    <form class="pass-gate" id="passGate">
+      <h2>🔒 メンバー専用ページです</h2>
+      <p>探究タウンのDiscordでお知らせしている「合言葉」を入れてください。</p>
+      <input type="password" id="passInput" autocomplete="current-password" placeholder="合言葉" required>
+      <div><button type="submit">ひらく</button></div>
+      <div class="pass-error" id="passError"></div>
+    </form>`;
+  document.getElementById("passError").textContent = message || "";
+  document.getElementById("passGate").onsubmit = (ev) => {
+    ev.preventDefault();
+    const v = document.getElementById("passInput").value.trim();
+    if (!v) return;
+    localStorage.setItem(PASS_STORAGE_KEY, v);
+    grid.innerHTML = '<div class="state-msg">読み込み中…</div>';
+    fetchData();
+  };
+  document.getElementById("passInput").focus();
+}
 
 async function fetchData() {
+  const pass = localStorage.getItem(PASS_STORAGE_KEY);
+  if (!pass) {
+    const msg = sessionStorage.getItem("passGateMessage") || "";
+    sessionStorage.removeItem("passGateMessage");
+    showPassGate(msg);
+    return;
+  }
+
   // ① 前回取得したデータがあれば、まず即表示する
   const cached = localStorage.getItem(MEMBER_CACHE_KEY);
   if (cached) {
@@ -741,8 +787,25 @@ async function fetchData() {
 
   // ② 裏側で最新データを取得し、表示とキャッシュを更新する
   try {
-    const res = await fetch(`${APPS_SCRIPT_URL}?page=members`);
+    const res = await fetch(`${APPS_SCRIPT_URL}?page=members&pass=${encodeURIComponent(pass)}`);
     const rows = await res.json();
+    if (!Array.isArray(rows)) {
+      // 合言葉が違う（変わった）・GAS側の設定がまだ、など
+      const err = rows && rows.error;
+      localStorage.removeItem(MEMBER_CACHE_KEY);
+      if (err === "wrong_passphrase") {
+        // 前に表示したデータを画面から消すため、読み込み直して合言葉の画面を出す
+        localStorage.removeItem(PASS_STORAGE_KEY);
+        sessionStorage.setItem("passGateMessage", "合言葉が違います（合言葉が変わった可能性があります）");
+        location.reload();
+      } else {
+        processMemberRows([]);
+        document.getElementById("cardGrid").innerHTML = '<div class="state-msg">いまは表示できません（設定の準備中です）。時間をおいて開き直してください。</div>';
+        document.getElementById("headerCount").textContent = "準備中";
+        console.warn("member directory:", err);
+      }
+      return;
+    }
     localStorage.setItem(MEMBER_CACHE_KEY, JSON.stringify(rows));
     processMemberRows(rows);
   } catch(e) {

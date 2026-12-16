@@ -5,6 +5,7 @@
 Discordのツールのリポジトリ（tankyutown/Tankyutown）の `CLAUDE.md` と同じです。
 
 - **メンバーには未成年もいる。** GAS からページに渡す列（`PUBLIC_COLUMNS`）を増やすときは、メンバーに見せてよい情報か確かめる。
+- **ページは一般公開。データは合言葉（`MEMBER_DIRECTORY_PASSPHRASE`）が合ったときだけ返す。** この確認を外したり、合言葉の前にデータやキャッシュを返したりしない。
 - `gas/member_directory.gs` は控え。変えたら、依頼者に Apps Script への貼り替えと「新バージョン」でのデプロイを頼む。
 - 変えたら `node tests/member_directory.test.js` を流す。ページはブラウザで開いて、偽のデータで表示を確かめる。
 - メンバーが書いた文字（名前・タグ・リンクなど）を `innerHTML` に入れるときは、必ず `escapeHtml()` を通す。リンクは http/https のものだけにする。
