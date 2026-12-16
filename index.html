@@ -1114,9 +1114,9 @@ function renderCards() {
     const info = document.createElement("div");
     info.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px;width:100%";
     info.innerHTML = `
-      <div class="card-name">${m.tanq}</div>
-      <div class="card-tanq">${m.name}</div>
-      <div class="card-tags">${m.tags.slice(0,3).map(t=>`<span class="mini-tag">${t}</span>`).join("")}</div>
+      <div class="card-name">${escapeHtml(m.tanq)}</div>
+      <div class="card-tanq">${escapeHtml(m.name)}</div>
+      <div class="card-tags">${m.tags.slice(0,3).map(t=>`<span class="mini-tag">${escapeHtml(t)}</span>`).join("")}</div>
     `;
     card.appendChild(info);
     grid.appendChild(card);
@@ -1252,7 +1252,7 @@ function renderMap() {
     if (m.tags.length) {
       const tagEl = document.createElement("div");
       tagEl.className = "map-node-tags";
-      tagEl.innerHTML = m.tags.slice(0,2).map(t=>`<span class="map-node-tag">${t}</span>`).join("");
+      tagEl.innerHTML = m.tags.slice(0,2).map(t=>`<span class="map-node-tag">${escapeHtml(t)}</span>`).join("");
       node.appendChild(tagEl);
     }
     canvas.appendChild(node);
@@ -1495,16 +1495,28 @@ function openPopup(m) {
   pAvatar.appendChild(makeAvatar(m, "popup-avatar"));
   document.getElementById("pName").textContent = m.tanq;
   document.getElementById("pTanq").textContent = "本名：" + m.name;
-  document.getElementById("pInterestTags").innerHTML = m.tags.map(t=>`<span class="popup-tag">${t}</span>`).join("");
+  document.getElementById("pInterestTags").innerHTML = m.tags.map(t=>`<span class="popup-tag">${escapeHtml(t)}</span>`).join("");
   document.getElementById("pJoined").textContent = formatDate(m.joined);
   document.getElementById("pBasic").textContent = [m.loc, formatBirthday(m.birthday), m.mbti].filter(Boolean).join("　/　");
   document.getElementById("pWork").textContent = m.work;
   document.getElementById("pHobby").textContent = m.hobby;
   document.getElementById("pTankyuu").textContent = m.tankyuu;
   document.getElementById("pMsg").textContent = m.msg;
-  const snsLinks = m.sns ? m.sns.split(/[\n,]/).map(s=>s.trim()).filter(Boolean)
-    .map(s=>`<a class="sns-link" href="${s}" target="_blank" rel="noopener">${s.replace(/https?:\/\//,"").split("/")[0]}</a>`).join("") : "";
-  document.getElementById("pSns").innerHTML = snsLinks;
+  // SNSリンクは http/https のものだけをリンクにする（「javascript:」などで始まる文字を開かせないため）
+  const pSns = document.getElementById("pSns");
+  pSns.innerHTML = "";
+  (m.sns || "").split(/[\n,]/).map(s=>s.trim()).filter(Boolean).forEach(s => {
+    let url;
+    try { url = new URL(s); } catch (e) { return; }
+    if (url.protocol !== "https:" && url.protocol !== "http:") return;
+    const a = document.createElement("a");
+    a.className = "sns-link";
+    a.href = url.href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = url.hostname;
+    pSns.appendChild(a);
+  });
   renderInterviewSection(m);
   document.getElementById("overlay").classList.add("show");
 }
@@ -1564,17 +1576,16 @@ function renderInterviewSection(m) {
     html += `</div>`;
   });
   if (m.interviewPhoto) {
-    html += `<img class="interview-photo" src="${m.interviewPhoto}" alt="インタビュー写真" loading="lazy">`;
+    html += `<img class="interview-photo" src="${escapeHtml(m.interviewPhoto)}" alt="インタビュー写真" loading="lazy">`;
   }
   html += `</div>`;
   wrap.innerHTML = html;
 }
 
 // HTMLエスケープ（自己紹介文中に < > & などが含まれても崩れないようにする）
+// メンバーが書いた文字を、HTMLとして解釈させずにそのまま表示するための変換（属性の中でも使えるよう引用符も変える）
 function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
+  return String(str ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 // インタビュー本文用：HTMLエスケープした上で、Discordの **太字** 記法を <strong> に変換する
