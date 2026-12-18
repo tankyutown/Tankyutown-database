@@ -61,6 +61,8 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   // doGet：page=members のときだけ渡す。ほかの page には何も返さない
   assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'members', pass: 'たんきゅうタウン2026' } }).text), [{ '名前': 'ざいせき' }]);
   assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'other', pass: 'たんきゅうタウン2026' } }).text), { error: 'unknown_page' });
+  // 運営ツールのファイル（town_tools.gs）が無いときは、news / group も何も返さない
+  assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'news', pass: 'たんきゅうタウン2026' } }).text), { error: 'unknown_page' });
   assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'members', pass: 'ちがう合言葉です' } }).text), { error: 'wrong_passphrase' });
   console.log('gas member_directory: passphrase OK');
 }

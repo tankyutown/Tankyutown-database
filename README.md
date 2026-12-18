@@ -5,7 +5,7 @@
 | ファイル | 中身 |
 |---|---|
 | `index.html` | Webページ本体。冒頭の `APPS_SCRIPT_URL` の GAS からデータを読み込んで表示する |
-| `gas/member_directory.gs` | データを渡す GAS（Apps Script）の**控え**。本物は Apps Script のエディタにある |
+| `gas/member_directory.gs` | データを渡す GAS（Apps Script）のファイルの正本。main に入ると Apps Script に自動で反映される |
 | `tests/member_directory.test.js` | GAS の処理の確認（`node tests/member_directory.test.js`） |
 | `images/` | 左上のアイコン（Qたん）とタブのアイコン。Googleドライブの画像に頼らず、リポジトリに置く |
 
@@ -27,7 +27,7 @@
 - ページは最初に合言葉を聞き、その端末に覚えておく。合言葉が違えば、もう一度聞く（前に表示したデータも消す）。
 - **合言葉を変える** … スクリプト プロパティを書き換えるだけ（再デプロイ不要。GASのキャッシュは合言葉の確認のあとなので、すぐ効く）。
   メンバーには Discord のメンバー限定のチャンネルで知らせる。外に漏れたと思ったら、すぐ変える。
-- ページからの問い合わせは `gas/member_directory.gs` の `doGet(e)` が受け取る。この Apps Script のプロジェクトの `doGet` はここだけ（ほかのファイルに書かない）。
+- ページからの問い合わせは `gas/member_directory.gs` の `doGet(e)` が受け取る。この Apps Script のプロジェクトの `doGet` はここだけ（ほかのファイルに書かない）。`page=news` / `group` は運営ツール（tankyutown/Tankyutown の `gas/town_tools.gs`）に回す。
 - 合言葉は全角・半角、前後の空白の違いを区別しない。違うときは、総当たりを遅らせるため1.5秒待ってから返す。
 
 ## 直すとき
@@ -40,6 +40,6 @@
 - **スマホのポップアップ** … 幅600px以下では画面の下から出し、高さを画面の78%までにして、上に暗い余白を必ず残す（そこをタップすると閉じる）。閉じるボタンはスクロールしても右上に残る。スマホの「戻る」やEscキーでも閉じる。
 - **休会・退会の印を変える** … `gas/member_directory.gs`・`index.html` の `INACTIVE_MARKS` と、
   Discordのツール（tankyutown/Tankyutown の `member_room/member_room.py` の `WITHDRAWN_MARKS`・`LEAVE_MARKS`）を全部直す。
-- **GAS を直したら** … `gas/member_directory.gs` の中身を Apps Script のエディタに丸ごと貼り替えて保存し、
-  「デプロイ」→「デプロイを管理」→ 鉛筆マーク →「バージョン：新バージョン」→「デプロイ」（URLは変わらない）。
+- **GAS を直したら** … main に入れるだけ。GAS が5分ほどで自分を書き換え、Web アプリも新しい版にする（URLは変わらない）。
+  終わると Discord の運営アラートチャンネルに「✅ GAS を GitHub の控えで更新しました」が届く。
   反映まで、GAS のキャッシュで最大5分かかる。

@@ -1,10 +1,9 @@
 /* ============================================================
    探究者DB メンバー一覧 用（Webページ index.html にデータを渡す）
    ============================================================
-   ※ このファイルは、Apps Script に貼っているコードの「控え」です。
-     直したら、Apps Script のエディタに丸ごと貼り替えて保存し、
-     「デプロイ」→「デプロイを管理」→ 鉛筆マーク →「バージョン: 新バージョン」→「デプロイ」で反映します
-     （URL は変わりません）。
+   ※ このファイルは、Apps Script のプロジェクトのファイルの「正本」です。
+     main に入ると、GAS が5分ほどで自分を書き換え、Web アプリも新しい版にします（URL は変わりません）。
+     しくみは tankyutown/Tankyutown の gas/gas_deploy.gs。Apps Script のエディタで直接直しても、次の書き換えで消えます。
 
    ■ Webページに渡すもの
      ・「休会・退会」列の1文字目が ×（退会）・△（休会）・〇（以前の印）の人は渡さない
@@ -17,6 +16,8 @@
        ページから届いた合言葉が一致したときだけデータを返す。未設定なら、だれにも返さない。
      ・合言葉を変えるときは、このプロパティを書き換えるだけ（再デプロイ不要）。
      ・ページからの問い合わせは、このファイルの doGet(e) が受け取る（このプロジェクトの doGet はここだけ）。
+     ・page=news / group は、運営ツール（tankyutown/Tankyutown の gas/town_tools.gs の townToolPage）に回す。
+       運営ツールは別の合言葉（TOWN_TOOLS_PASSPHRASE）で守られている。
 
    ★ 設定 — シート名・列名を変えた場合はここを変更してください
    ============================================================ */
@@ -72,6 +73,8 @@ function jsonOutput(value) {
 function doGet(e) {
   const page = e && e.parameter ? e.parameter.page : "";
   if (page === "members") return getMemberDirectoryJson(e);
+  // 運営ツール（タウンニュース生成・グループ分け）。合言葉の確認は townToolPage が行う
+  if ((page === "news" || page === "group") && typeof townToolPage === "function") return townToolPage(e);
   return jsonOutput({ error: "unknown_page" });
 }
 
