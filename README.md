@@ -5,7 +5,7 @@
 | ファイル | 中身 |
 |---|---|
 | `index.html` | Webページ本体。冒頭の `APPS_SCRIPT_URL` の GAS からデータを読み込んで表示する |
-| `gas/member_directory.gs` | データを渡す GAS（Apps Script）のファイルの正本。main に入ると Apps Script に自動で反映される |
+| `gas/member_directory.gs` | データを渡す GAS（Apps Script のファイル `member_directory`）の**控え**。変えたら Apps Script に貼り替える |
 | `tests/member_directory.test.js` | GAS の処理の確認（`node tests/member_directory.test.js`） |
 | `images/` | 左上のアイコン（Qたん）とタブのアイコン。Googleドライブの画像に頼らず、リポジトリに置く |
 
@@ -40,6 +40,6 @@
 - **スマホのポップアップ** … 幅600px以下では画面の下から出し、高さを画面の78%までにして、上に暗い余白を必ず残す（そこをタップすると閉じる）。閉じるボタンはスクロールしても右上に残る。スマホの「戻る」やEscキーでも閉じる。
 - **休会・退会の印を変える** … `gas/member_directory.gs`・`index.html` の `INACTIVE_MARKS` と、
   Discordのツール（tankyutown/Tankyutown の `member_room/member_room.py` の `WITHDRAWN_MARKS`・`LEAVE_MARKS`）を全部直す。
-- **GAS を直したら** … main に入れるだけ。GAS が5分ほどで自分を書き換え、Web アプリも新しい版にする（URLは変わらない）。
-  終わると Discord の運営アラートチャンネルに「✅ GAS を GitHub の控えで更新しました」が届く。
+- **GAS を直したら** … `gas/member_directory.gs` の中身を Apps Script のエディタのファイル `member_directory` に丸ごと貼り替えて保存し、
+  「デプロイ」→「デプロイを管理」→ 鉛筆マーク →「バージョン：新バージョン」→「デプロイ」（URLは変わらない）。
   反映まで、GAS のキャッシュで最大5分かかる。
