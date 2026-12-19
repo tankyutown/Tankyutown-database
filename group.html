@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>グループ分け／ペア分けツール</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+    background: #f5f4f0;
+    min-height: 100vh;
+    padding: 24px 16px 64px;
+    color: #2c2c2a;
+  }
+
+  .container { max-width: 640px; margin: 0 auto; }
+  .container[hidden] { display: none; }
+  .pass-input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 10px; margin-bottom: 12px; }
+  .pass-message { margin-top: 12px; color: #b3261e; font-size: 14px; min-height: 1em; }
+  h1 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #888780; margin-bottom: 18px; }
+  .section-label { font-size: 11px; color: #888780; letter-spacing: 0.05em; margin-bottom: 8px; margin-top: 20px; }
+
+  .card { background: #fff; border: 0.5px solid #e0dfd8; border-radius: 16px; padding: 16px; margin-bottom: 10px; }
+
+  /* ── モード切替タブ ── */
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    background: #fff;
+    border: 0.5px solid #e0dfd8;
+    border-radius: 14px;
+    padding: 4px;
+  }
+
+  .mode-tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #888780;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .mode-tab.active {
+    background: #2c2c2a;
+    color: #fff;
+  }
+
+  /* ── グループ分けモード ── */
+  .cols-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .col-box { background: #fff; border: 0.5px solid #e0dfd8; border-radius: 14px; padding: 10px 12px; }
+  .col-box-full { grid-column: 1 / -1; }
+
+  .col-header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+
+  .col-badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+
+  .badge-fasili { background: #E1F5EE; color: #085041; border: 0.5px solid #9FE1CB; }
+  .badge-attr1  { background: #EEEDFE; color: #3C3489; border: 0.5px solid #AFA9EC; }
+  .badge-attr2  { background: #FAECE7; color: #993C1D; border: 0.5px solid #F0997B; }
+  .badge-attr3  { background: #FBEAF0; color: #723150; border: 0.5px solid #ED93B1; }
+  .badge-attr4  { background: #E6F1FB; color: #185FA5; border: 0.5px solid #85B7EB; }
+  .badge-pair   { background: #FDF3D9; color: #7A5A00; border: 0.5px solid #E8C765; }
+
+  .col-header input.label-input {
+    font-size: 12px; font-weight: 500; color: #2c2c2a;
+    background: transparent; border: none; outline: none;
+    flex: 1; min-width: 0; padding: 0;
+  }
+
+  .col-textarea {
+    width: 100%; font-family: inherit; font-size: 16px;
+    color: #2c2c2a; background: #f5f4f0;
+    border: 0.5px solid #e0dfd8; border-radius: 10px;
+    padding: 8px 10px; outline: none; resize: none;
+    line-height: 1.6; min-height: 72px;
+    -webkit-appearance: none;
+  }
+
+  .col-textarea:focus { border-color: #888780; background: #fff; }
+  .col-hint { font-size: 11px; color: #b4b2a9; margin-top: 4px; }
+
+  .tags-preview { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; min-height: 0; }
+
+  .tag {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 12px; border: 0.5px solid;
+  }
+
+  .tag-fasili { background: #E1F5EE; color: #085041; border-color: #9FE1CB; }
+  .tag-attr1  { background: #EEEDFE; color: #3C3489; border-color: #AFA9EC; }
+  .tag-attr2  { background: #FAECE7; color: #993C1D; border-color: #F0997B; }
+  .tag-attr3  { background: #FBEAF0; color: #723150; border-color: #ED93B1; }
+  .tag-attr4  { background: #E6F1FB; color: #185FA5; border-color: #85B7EB; }
+  .tag-pair   { background: #FDF3D9; color: #7A5A00; border-color: #E8C765; }
+
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 0.5px solid #f5f4f0; font-size: 14px;
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-hint { font-size: 12px; color: #888780; margin-top: 2px; }
+  .num-ctrl { display: flex; align-items: center; gap: 10px; }
+  .num-btn {
+    width: 32px; height: 32px; border-radius: 10px;
+    border: 0.5px solid #e0dfd8; background: #f5f4f0;
+    font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: #2c2c2a; touch-action: manipulation;
+  }
+  .num-btn:active { background: #e0dfd8; }
+  .num-val { font-size: 16px; font-weight: 500; min-width: 20px; text-align: center; }
+
+  .btn-generate {
+    width: 100%; padding: 15px; font-family: inherit;
+    font-size: 16px; font-weight: 700; color: #fff;
+    background: #2c2c2a; border: none; border-radius: 14px;
+    cursor: pointer; margin-top: 20px; margin-bottom: 10px;
+    touch-action: manipulation; -webkit-appearance: none;
+  }
+  .btn-generate:active { background: #444441; transform: scale(0.99); }
+  .btn-generate:disabled { background: #b4b2a9; }
+
+  .btn-secondary {
+    width: 100%; padding: 13px; font-family: inherit;
+    font-size: 14px; font-weight: 600; color: #2c2c2a;
+    background: #fff; border: 0.5px solid #e0dfd8; border-radius: 14px;
+    cursor: pointer; margin-bottom: 10px;
+    touch-action: manipulation; -webkit-appearance: none;
+  }
+  .btn-secondary:active { background: #f5f4f0; }
+
+  .btn-confirm {
+    width: 100%; padding: 14px; font-family: inherit;
+    font-size: 15px; font-weight: 700; color: #fff;
+    background: #1D9E75; border: none; border-radius: 14px;
+    cursor: pointer; margin-bottom: 10px;
+    touch-action: manipulation; -webkit-appearance: none;
+  }
+  .btn-confirm:active { background: #167E5D; }
+  .btn-confirm:disabled { background: #b4b2a9; }
+
+  .result-section { display: none; }
+
+  .btn-copy-discord {
+    font-size: 13px; font-weight: 500; padding: 8px 16px;
+    border-radius: 10px; border: none;
+    background: #2c2c2a; color: #fff;
+    cursor: pointer; touch-action: manipulation;
+    display: block; margin-left: auto; margin-bottom: 10px;
+  }
+  .btn-copy-discord:active { background: #444441; }
+
+  .groups-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .group-card { background: #fff; border: 0.5px solid #e0dfd8; border-radius: 14px; padding: 14px; }
+
+  .group-name-input {
+    font-size: 15px; font-weight: 600; color: #2c2c2a;
+    background: transparent; border: none;
+    border-bottom: 1px dashed #e0dfd8; outline: none;
+    width: 100%; padding: 2px 0; font-family: inherit;
+    margin-bottom: 10px; display: block;
+  }
+  .group-name-input:focus { border-bottom-color: #888780; }
+
+  .group-vc-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 10px; padding-bottom: 10px;
+    border-bottom: 0.5px solid #f5f4f0;
+  }
+  .vc-label { font-size: 12px; color: #888780; white-space: nowrap; }
+  .vc-input {
+    flex: 1; font-size: 14px; font-family: inherit; color: #2c2c2a;
+    background: #f5f4f0; border: 0.5px solid #e0dfd8;
+    border-radius: 8px; padding: 6px 10px; outline: none;
+  }
+  .vc-input:focus { border-color: #888780; background: #fff; }
+
+  .group-members { display: flex; flex-direction: column; gap: 4px; }
+  .group-member { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 3px 0; }
+
+  .member-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-fasili { background: #1D9E75; }
+  .dot-attr1  { background: #7F77DD; }
+  .dot-attr2  { background: #D85A30; }
+  .dot-attr3  { background: #D4537E; }
+  .dot-attr4  { background: #378ADD; }
+
+  .member-attr-badge {
+    font-size: 11px; color: #888780; background: #f5f4f0;
+    border-radius: 4px; padding: 1px 5px;
+  }
+
+  .toast {
+    position: fixed; bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #2c2c2a; color: #fff; font-size: 13px;
+    padding: 9px 22px; border-radius: 999px; opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .error-msg {
+    font-size: 14px; color: #a32d2d; background: #fcebeb;
+    border-radius: 10px; padding: 12px 14px; margin-top: 10px;
+  }
+
+  /* ── ペア分けモード専用 ── */
+  .pair-card {
+    background: #fff; border: 0.5px solid #e0dfd8; border-radius: 14px;
+    padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+
+  .pair-card-left { display: flex; flex-direction: column; gap: 4px; }
+  .pair-members { font-size: 15px; font-weight: 600; }
+  .pair-trio-note { font-size: 11px; color: #b4746b; }
+
+  .pair-freshness {
+    font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .fresh-new   { background: #E1F5EE; color: #085041; }
+  .fresh-repeat { background: #FCEBEB; color: #A32D2D; }
+
+  .pair-summary {
+    font-size: 12px; color: #888780; margin-bottom: 10px;
+  }
+
+  .link-reset {
+    display: block; text-align: center; font-size: 12px; color: #b4b2a9;
+    margin-top: 18px; text-decoration: underline; cursor: pointer;
+    background: none; border: none; touch-action: manipulation;
+  }
+</style>
+</head>
+<body>
+<!-- 合言葉の入力（運営だけが知る合言葉。GAS のスクリプト プロパティ TOWN_TOOLS_PASSPHRASE） -->
+<div class="container pass-gate" id="pass-gate" hidden>
+  <h1>👥 グループ分け／ペア分けツール</h1>
+  <p class="subtitle">運営の合言葉を入れてください（この端末に保存されます）</p>
+  <form id="pass-form" autocomplete="off">
+    <input type="password" id="pass-input" class="pass-input" placeholder="合言葉">
+    <button type="submit" class="btn-generate" id="pass-submit">開く</button>
+  </form>
+  <p class="pass-message" id="pass-message"></p>
+</div>
+
+<div class="container" id="tool-main" hidden>
+
+  <h1>👥 グループ分け／ペア分けツール</h1>
+  <p class="subtitle">目的に合わせてモードを選んでください</p>
+
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tab-group" onclick="switchMode('group')">👥 グループ分け</button>
+    <button class="mode-tab" id="tab-pair" onclick="switchMode('pair')">🎲 ランダム1on1</button>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- モード①：グループ分け（既存機能そのまま）      -->
+  <!-- ============================================ -->
+  <div id="mode-group">
+
+    <p class="section-label">STEP 1 — 参加者を入力</p>
+    <div class="cols-grid">
+
+      <div class="col-box col-box-full">
+        <div class="col-header">
+          <span class="col-badge badge-fasili">ファシリ</span>
+          <span style="font-size:11px; color:#888780;">入力順にグループ順が決まります</span>
+        </div>
+        <textarea class="col-textarea" id="input-fasili" placeholder="1行に1人ずつ入力&#10;例：Aさん&#10;Bさん&#10;Cさん" rows="3" oninput="updatePreview('fasili')"></textarea>
+        <p class="col-hint">改行で区切るだけでOK</p>
+        <div class="tags-preview" id="preview-fasili"></div>
+      </div>
+
+      <div class="col-box">
+        <div class="col-header">
+          <span class="col-badge badge-attr1">属性①</span>
+          <input class="label-input" id="label-attr1" placeholder="ラベル（任意）" />
+        </div>
+        <textarea class="col-textarea" id="input-attr1" placeholder="1行に1人ずつ" rows="3" oninput="updatePreview('attr1')"></textarea>
+        <p class="col-hint">改行で区切るだけでOK</p>
+        <div class="tags-preview" id="preview-attr1"></div>
+      </div>
+
+      <div class="col-box">
+        <div class="col-header">
+          <span class="col-badge badge-attr2">属性②</span>
+          <input class="label-input" id="label-attr2" placeholder="ラベル（任意）" />
+        </div>
+        <textarea class="col-textarea" id="input-attr2" placeholder="1行に1人ずつ" rows="3" oninput="updatePreview('attr2')"></textarea>
+        <p class="col-hint">改行で区切るだけでOK</p>
+        <div class="tags-preview" id="preview-attr2"></div>
+      </div>
+
+      <div class="col-box">
+        <div class="col-header">
+          <span class="col-badge badge-attr3">属性③</span>
+          <input class="label-input" id="label-attr3" placeholder="ラベル（任意）" />
+        </div>
+        <textarea class="col-textarea" id="input-attr3" placeholder="1行に1人ずつ" rows="3" oninput="updatePreview('attr3')"></textarea>
+        <p class="col-hint">改行で区切るだけでOK</p>
+        <div class="tags-preview" id="preview-attr3"></div>
+      </div>
+
+      <div class="col-box">
+        <div class="col-header">
+          <span class="col-badge badge-attr4">属性④</span>
+          <input class="label-input" id="label-attr4" placeholder="ラベル（任意）" />
+        </div>
+        <textarea class="col-textarea" id="input-attr4" placeholder="1行に1人ずつ" rows="3" oninput="updatePreview('attr4')"></textarea>
+        <p class="col-hint">改行で区切るだけでOK</p>
+        <div class="tags-preview" id="preview-attr4"></div>
+      </div>
+
+    </div>
+
+    <p class="section-label">STEP 2 — 設定</p>
+    <div class="card">
+      <div class="setting-row">
+        <div>
+          <div>グループ数</div>
+          <div class="setting-hint">ファシリの人数以下にしてください</div>
+        </div>
+        <div class="num-ctrl">
+          <button class="num-btn" onclick="changeGroupCount(-1)">−</button>
+          <span class="num-val" id="group-count-val">3</span>
+          <button class="num-btn" onclick="changeGroupCount(1)">＋</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-generate" id="btn-generate" onclick="doGrouping()">グループ分けする</button>
+
+    <div class="result-section" id="result-section">
+      <p class="section-label">STEP 3 — 結果</p>
+      <button class="btn-copy-discord" onclick="copyDiscord()">Discord用コピー</button>
+      <div class="groups-list" id="groups-list"></div>
+    </div>
+
+  </div>
+
+  <!-- ============================================ -->
+  <!-- モード②：ペア分け（新機能）                    -->
+  <!-- ============================================ -->
+  <div id="mode-pair" style="display:none;">
+
+    <p class="section-label">STEP 1 — 参加者を入力</p>
+    <div class="col-box">
+      <div class="col-header">
+        <span class="col-badge badge-pair">参加者</span>
+        <span style="font-size:11px; color:#888780;">1行に1人ずつ入力</span>
+      </div>
+      <textarea class="col-textarea" id="input-pair" placeholder="例：&#10;Aさん&#10;Bさん&#10;Cさん&#10;Dさん" rows="8" oninput="updatePreview('pair')"></textarea>
+      <p class="col-hint">改行で区切るだけでOK（奇数人数の場合は最後だけ3人組になります）</p>
+      <div class="tags-preview" id="preview-pair"></div>
+    </div>
+
+    <p class="section-label">STEP 2 — ペアを作る</p>
+    <p style="font-size:12px; color:#888780; margin-bottom:10px;">
+      過去のペア履歴を見て、なるべく初めての組み合わせになるよう自動で調整します。
+      気に入らなければ何度でも作り直せます（作り直すだけでは履歴に残りません）。
+    </p>
+    <button class="btn-generate" id="btn-pair-generate" onclick="doPairing()">ペアを作る（プレビュー）</button>
+
+    <div class="result-section" id="pair-result-section">
+      <p class="section-label">STEP 3 — 結果</p>
+      <p class="pair-summary" id="pair-summary"></p>
+
+      <button class="btn-secondary" onclick="doPairing()">🔄 別の組み合わせを見る</button>
+      <button class="btn-confirm" id="btn-pair-confirm" onclick="confirmPairing()">✅ この組み合わせを確定する</button>
+      <button class="btn-copy-discord" onclick="copyPairDiscord()">Discord用コピー</button>
+
+      <div class="groups-list" id="pair-list"></div>
+    </div>
+
+    <button class="link-reset" onclick="resetPairHistory()">ペア履歴をリセットする（新しい期に切り替えるときなど）</button>
+
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ==================== 合言葉・GAS との通信 ==================== */
+  // ペア履歴は GAS（tankyutown/Tankyutown の gas/town_tools.gs）が「ペア履歴」シートに持つ。
+  // 合言葉（GAS のスクリプト プロパティ TOWN_TOOLS_PASSPHRASE）が合うときだけ読み書きできる。
+  var APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAGYbP9kk0AWbhY5HDJVmXNUZHqnleFxDIhcWjidx9dOaoQymha6qHL/exec";   // index.html と同じ Web アプリ
+  var PASS_STORAGE_KEY = 'groupToolPass';
+
+  function callGas(action, params) {
+    var url = APPS_SCRIPT_URL + '?page=group&action=' + encodeURIComponent(action)
+      + '&pass=' + encodeURIComponent(localStorage.getItem(PASS_STORAGE_KEY) || '');
+    Object.keys(params || {}).forEach(function(k) { url += '&' + k + '=' + encodeURIComponent(params[k]); });
+    return fetch(url).then(function(res) {
+      if (!res.ok) throw new Error('通信に失敗しました（' + res.status + '）');
+      return res.json();
+    }).then(function(data) {
+      if (data.error === 'wrong_passphrase') {
+        localStorage.removeItem(PASS_STORAGE_KEY);
+        showPassGate('合言葉が違います。もう一度入れてください。');
+        throw new Error('合言葉が違います。もう一度入れてください。');
+      }
+      if (data.error === 'not_configured') throw new Error('合言葉がまだ設定されていません（GAS のスクリプト プロパティ TOWN_TOOLS_PASSPHRASE）');
+      if (data.error === 'unknown_page') throw new Error('GAS の準備がまだです（新しい版でのデプロイが必要です）');
+      if (data.error) throw new Error(data.message || data.error);
+      return data;
+    });
+  }
+
+  function showPassGate(message) {
+    document.getElementById('tool-main').hidden = true;
+    document.getElementById('pass-gate').hidden = false;
+    document.getElementById('pass-message').textContent = message || '';
+    document.getElementById('pass-submit').disabled = false;
+    document.getElementById('pass-input').focus();
+  }
+
+  // 合言葉を確かめる（ついでにペア履歴を読み込んでおく）
+  function openTool() {
+    document.getElementById('pass-submit').disabled = true;
+    document.getElementById('pass-message').textContent = '確認中...';
+    callGas('history').then(function(data) {
+      currentPairHistory = data.history || {};
+      pairHistoryLoaded = true;
+      document.getElementById('pass-gate').hidden = true;
+      document.getElementById('tool-main').hidden = false;
+    }).catch(function(err) {
+      showPassGate(err.message);
+    });
+  }
+
+  function initPassGate() {
+    document.getElementById('pass-form').addEventListener('submit', function(ev) {
+      ev.preventDefault();
+      var v = document.getElementById('pass-input').value.trim();
+      if (!v) return;
+      localStorage.setItem(PASS_STORAGE_KEY, v);
+      openTool();
+    });
+    if (localStorage.getItem(PASS_STORAGE_KEY)) openTool();
+    else showPassGate('');
+  }
+
+  /* ==================== 共通 ==================== */
+
+  function switchMode(mode) {
+    document.getElementById('mode-group').style.display = (mode === 'group') ? 'block' : 'none';
+    document.getElementById('mode-pair').style.display = (mode === 'pair') ? 'block' : 'none';
+    document.getElementById('tab-group').classList.toggle('active', mode === 'group');
+    document.getElementById('tab-pair').classList.toggle('active', mode === 'pair');
+  }
+
+  function getNamesFromTextarea(elId) {
+    var val = document.getElementById(elId).value;
+    return val.split('\n').map(function(s){ return s.trim(); }).filter(function(s){ return s !== ''; });
+  }
+
+  function showToast(msg) {
+    var toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(function() { toast.classList.remove('show'); }, 2200);
+  }
+
+  function showError(msg, afterElId) {
+    var existing = document.querySelector('.error-msg');
+    if (existing) existing.remove();
+    var div = document.createElement('div');
+    div.className = 'error-msg';
+    div.textContent = msg;
+    document.getElementById(afterElId).insertAdjacentElement('afterend', div);
+    setTimeout(function() { div.remove(); }, 5000);
+  }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  /* ==================== グループ分けモード（既存） ==================== */
+
+  var groupCount = 3;
+  var currentGroups = [];
+
+  var dotClass = { fasili:'dot-fasili', attr1:'dot-attr1', attr2:'dot-attr2', attr3:'dot-attr3', attr4:'dot-attr4' };
+  var tagClass  = { fasili:'tag-fasili', attr1:'tag-attr1', attr2:'tag-attr2', attr3:'tag-attr3', attr4:'tag-attr4', pair:'tag-pair' };
+
+  function getNames(colKey) {
+    return getNamesFromTextarea('input-' + colKey);
+  }
+
+  function updatePreview(colKey) {
+    var names = getNames(colKey);
+    var container = document.getElementById('preview-' + colKey);
+    container.innerHTML = '';
+    names.forEach(function(name) {
+      var tag = document.createElement('span');
+      tag.className = 'tag ' + tagClass[colKey];
+      tag.textContent = name;
+      container.appendChild(tag);
+    });
+  }
+
+  function changeGroupCount(delta) {
+    var next = groupCount + delta;
+    if (next < 1) return;
+    groupCount = next;
+    document.getElementById('group-count-val').textContent = groupCount;
+  }
+
+  function doGrouping() {
+    var fasilis = getNames('fasili');
+    if (fasilis.length === 0) { showError('ファシリを1人以上入力してください。', 'btn-generate'); return; }
+    if (fasilis.length < groupCount) {
+      showError('ファシリの人数（' + fasilis.length + '人）がグループ数より少ないです。グループ数を減らすかファシリを追加してください。', 'btn-generate');
+      return;
+    }
+
+    var assignedFasili = fasilis.slice(0, groupCount);
+    var remainingFasili = fasilis.slice(groupCount);
+
+    var groups = assignedFasili.map(function(name) {
+      return { name: name + 'グループ', vc: '', members: [{ name: name, col: 'fasili' }] };
+    });
+
+    ['attr1','attr2','attr3','attr4'].forEach(function(key) {
+      var attrMembers = shuffle(getNames(key));
+      attrMembers.forEach(function(name, i) {
+        groups[i % groupCount].members.push({ name: name, col: key });
+      });
+    });
+
+    shuffle(remainingFasili).forEach(function(name, i) {
+      groups[i % groupCount].members.push({ name: name, col: 'fasili' });
+    });
+
+    currentGroups = groups;
+    renderResult(groups);
+    document.getElementById('result-section').style.display = 'block';
+    setTimeout(function() {
+      document.getElementById('result-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
+
+  function getAttrLabel(colKey) {
+    var labelEl = document.getElementById('label-' + colKey);
+    var label = labelEl ? labelEl.value.trim() : '';
+    if (!label) {
+      var defaults = { fasili:'ファシリ', attr1:'属性①', attr2:'属性②', attr3:'属性③', attr4:'属性④' };
+      label = defaults[colKey] || '';
+    }
+    return label;
+  }
+
+  function renderResult(groups) {
+    var container = document.getElementById('groups-list');
+    container.innerHTML = '';
+    var borderColors = ['#1D9E75','#7F77DD','#D85A30','#D4537E','#378ADD','#639922','#BA7517','#A32D2D'];
+
+    groups.forEach(function(group, gi) {
+      var card = document.createElement('div');
+      card.className = 'group-card';
+      card.style.borderLeft = '3px solid ' + (borderColors[gi] || '#888780');
+
+      var nameInput = document.createElement('input');
+      nameInput.className = 'group-name-input';
+      nameInput.value = group.name;
+      nameInput.setAttribute('data-gi', gi);
+      nameInput.addEventListener('input', function() {
+        currentGroups[parseInt(this.getAttribute('data-gi'))].name = this.value;
+      });
+      card.appendChild(nameInput);
+
+      var vcRow = document.createElement('div');
+      vcRow.className = 'group-vc-row';
+      var vcLabel = document.createElement('span');
+      vcLabel.className = 'vc-label';
+      vcLabel.textContent = '🔊 VC：';
+      var vcInput = document.createElement('input');
+      vcInput.className = 'vc-input';
+      vcInput.placeholder = 'ボイスチャンネル名を入力';
+      vcInput.value = group.vc;
+      vcInput.setAttribute('data-gi', gi);
+      vcInput.addEventListener('input', function() {
+        currentGroups[parseInt(this.getAttribute('data-gi'))].vc = this.value;
+      });
+      vcRow.appendChild(vcLabel);
+      vcRow.appendChild(vcInput);
+      card.appendChild(vcRow);
+
+      var membersDiv = document.createElement('div');
+      membersDiv.className = 'group-members';
+      group.members.forEach(function(m) {
+        var row = document.createElement('div');
+        row.className = 'group-member';
+        var dot = document.createElement('span');
+        dot.className = 'member-dot ' + (dotClass[m.col] || 'dot-free');
+        row.appendChild(dot);
+        var nameSpan = document.createElement('span');
+        nameSpan.textContent = m.name;
+        row.appendChild(nameSpan);
+        if (m.col) {
+          var badge = document.createElement('span');
+          badge.className = 'member-attr-badge';
+          badge.textContent = getAttrLabel(m.col);
+          row.appendChild(badge);
+        }
+        membersDiv.appendChild(row);
+      });
+      card.appendChild(membersDiv);
+      container.appendChild(card);
+    });
+  }
+
+  function copyDiscord() {
+    var lines = [];
+    currentGroups.forEach(function(group) {
+      var vcName = group.vc.trim();
+      var header = '【' + (vcName || group.name) + '】';
+      lines.push(header);
+      group.members.forEach(function(m, idx) {
+        if (idx === 0 && m.col === 'fasili') {
+          lines.push('★' + m.name);
+        } else {
+          lines.push(m.name);
+        }
+      });
+      lines.push('');
+    });
+    var text = lines.join('\n').trimEnd();
+    copyToClipboard(text);
+  }
+
+  /* ==================== ペア分けモード（新規） ==================== */
+
+  var currentPairHistory = {};   // { "Aさん|Bさん": 回数 }
+  var currentPairs = [];         // [ [ "Aさん","Bさん" ], ... ]
+  var pairConfirmed = false;
+  var pairHistoryLoaded = false; // 一度取得したらセッション中はキャッシュを使い回す
+  var PAIR_ATTEMPTS = 10;        // 1時間程度のイベント用途なので試行回数は少なめでOK
+
+  function pairKey(a, b) {
+    return [a, b].sort().join('|');
+  }
+
+  function scorePairing(pairs, historyMap) {
+    var score = 0;
+    pairs.forEach(function(group) {
+      for (var i = 0; i < group.length; i++) {
+        for (var j = i + 1; j < group.length; j++) {
+          score += historyMap[pairKey(group[i], group[j])] || 0;
+        }
+      }
+    });
+    return score;
+  }
+
+  function chunkIntoPairs(names) {
+    var groups = [];
+    var i = 0;
+    while (i < names.length) {
+      var remaining = names.length - i;
+      if (remaining === 3) {
+        groups.push([names[i], names[i+1], names[i+2]]);
+        i += 3;
+      } else {
+        groups.push([names[i], names[i+1]]);
+        i += 2;
+      }
+    }
+    return groups;
+  }
+
+  function generateBestPairing(names, historyMap, attempts) {
+    var best = null;
+    var bestScore = Infinity;
+    for (var n = 0; n < attempts; n++) {
+      var shuffled = shuffle(names);
+      var pairs = chunkIntoPairs(shuffled);
+      var score = scorePairing(pairs, historyMap);
+      if (score < bestScore) {
+        bestScore = score;
+        best = pairs;
+      }
+      if (bestScore === 0) break;
+    }
+    return best;
+  }
+
+  function doPairing() {
+    var names = getNamesFromTextarea('input-pair');
+    if (names.length < 2) {
+      showError('参加者を2人以上入力してください。', 'btn-pair-generate');
+      return;
+    }
+
+    // すでに履歴を取得済みなら、サーバーへ問い合わせず即座に再生成する
+    if (pairHistoryLoaded) {
+      runPairingAndRender(names);
+      return;
+    }
+
+    var btn = document.getElementById('btn-pair-generate');
+    btn.disabled = true;
+    btn.textContent = '履歴を確認中...';
+
+    callGas('history').then(function(data) {
+      currentPairHistory = data.history || {};
+      pairHistoryLoaded = true;
+      btn.disabled = false;
+      btn.textContent = 'ペアを作る（プレビュー）';
+      runPairingAndRender(names);
+    }).catch(function(err) {
+      btn.disabled = false;
+      btn.textContent = 'ペアを作る（プレビュー）';
+      showError('履歴の取得に失敗しました：' + err.message, 'btn-pair-generate');
+    });
+  }
+
+  function runPairingAndRender(names) {
+    var rawPairs = generateBestPairing(names, currentPairHistory, PAIR_ATTEMPTS);
+    currentPairs = rawPairs.map(function(members) {
+      return { members: members, vc: '' };
+    });
+    pairConfirmed = false;
+    document.getElementById('btn-pair-confirm').disabled = false;
+    document.getElementById('btn-pair-confirm').textContent = '✅ この組み合わせを確定する';
+    renderPairResult();
+    document.getElementById('pair-result-section').style.display = 'block';
+    setTimeout(function() {
+      document.getElementById('pair-result-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
+
+  function renderPairResult() {
+    var container = document.getElementById('pair-list');
+    container.innerHTML = '';
+
+    var totalRepeatCount = 0;
+
+    currentPairs.forEach(function(pair, idx) {
+      var group = pair.members;
+
+      var card = document.createElement('div');
+      card.className = 'pair-card';
+      card.style.flexDirection = 'column';
+      card.style.alignItems = 'stretch';
+
+      var topRow = document.createElement('div');
+      topRow.style.display = 'flex';
+      topRow.style.alignItems = 'center';
+      topRow.style.justifyContent = 'space-between';
+      topRow.style.gap = '10px';
+
+      var left = document.createElement('div');
+      left.className = 'pair-card-left';
+
+      var membersLine = document.createElement('div');
+      membersLine.className = 'pair-members';
+      membersLine.textContent = (idx + 1) + '. ' + group.join(' ・ ');
+      left.appendChild(membersLine);
+
+      if (group.length === 3) {
+        var note = document.createElement('div');
+        note.className = 'pair-trio-note';
+        note.textContent = '※ 人数調整のため3人組です';
+        left.appendChild(note);
+      }
+
+      topRow.appendChild(left);
+
+      // このペア（グループ）内で最大の既ペア回数を表示
+      var maxCount = 0;
+      for (var i = 0; i < group.length; i++) {
+        for (var j = i + 1; j < group.length; j++) {
+          var c = currentPairHistory[pairKey(group[i], group[j])] || 0;
+          if (c > maxCount) maxCount = c;
+        }
+      }
+      if (maxCount > 0) totalRepeatCount++;
+
+      var badge = document.createElement('span');
+      badge.className = 'pair-freshness ' + (maxCount === 0 ? 'fresh-new' : 'fresh-repeat');
+      badge.textContent = (maxCount === 0) ? '初ペア' : (maxCount + '回目')  ;
+      topRow.appendChild(badge);
+
+      card.appendChild(topRow);
+
+      // ボイスチャンネル入力欄
+      var vcRow = document.createElement('div');
+      vcRow.className = 'group-vc-row';
+      vcRow.style.marginTop = '10px';
+      vcRow.style.marginBottom = '0';
+      vcRow.style.paddingBottom = '0';
+      vcRow.style.borderBottom = 'none';
+      var vcLabel = document.createElement('span');
+      vcLabel.className = 'vc-label';
+      vcLabel.textContent = '🔊 VC：';
+      var vcInput = document.createElement('input');
+      vcInput.className = 'vc-input';
+      vcInput.placeholder = 'ボイスチャンネル名を入力';
+      vcInput.value = pair.vc;
+      vcInput.setAttribute('data-idx', idx);
+      vcInput.addEventListener('input', function() {
+        currentPairs[parseInt(this.getAttribute('data-idx'))].vc = this.value;
+      });
+      vcRow.appendChild(vcLabel);
+      vcRow.appendChild(vcInput);
+      card.appendChild(vcRow);
+
+      container.appendChild(card);
+    });
+
+    var summary = document.getElementById('pair-summary');
+    if (totalRepeatCount === 0) {
+      summary.textContent = '✅ 全て初めての組み合わせです';
+    } else {
+      summary.textContent = '⚠️ ' + totalRepeatCount + '組が過去にペアになったことがあります（人数上どうしても重複する場合があります）';
+    }
+  }
+
+  function confirmPairing() {
+    if (pairConfirmed) return;
+    var btn = document.getElementById('btn-pair-confirm');
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+
+    var groups = JSON.stringify(currentPairs.map(function(p) { return p.members; }));
+    callGas('save', { groups: groups }).then(function() {
+      pairConfirmed = true;
+      btn.textContent = '✅ 履歴に保存しました';
+      showToast('ペア履歴に保存しました');
+      mergeIntoLocalHistory(currentPairs);
+    }).catch(function(err) {
+      btn.disabled = false;
+      btn.textContent = '✅ この組み合わせを確定する';
+      showError('履歴の保存に失敗しました：' + err.message, 'btn-pair-confirm');
+    });
+  }
+
+  // サーバーへの保存が成功した組み合わせを、ローカルキャッシュにも反映する。
+  // これにより同じセッション内で続けてペア分けを行っても、
+  // 直前に確定した組み合わせが正しく重複回避の対象に入る。
+  function mergeIntoLocalHistory(pairs) {
+    pairs.forEach(function(pair) {
+      var group = pair.members;
+      for (var i = 0; i < group.length; i++) {
+        for (var j = i + 1; j < group.length; j++) {
+          var key = pairKey(group[i], group[j]);
+          currentPairHistory[key] = (currentPairHistory[key] || 0) + 1;
+        }
+      }
+    });
+  }
+
+  function copyPairDiscord() {
+    var lines = ['🎲 **ペア分け結果**', ''];
+    currentPairs.forEach(function(pair, idx) {
+      var vcName = pair.vc.trim();
+      var header = vcName ? ('【' + vcName + '】') : ('ペア' + (idx + 1));
+      lines.push(header);
+      pair.members.forEach(function(name) {
+        lines.push(name);
+      });
+      lines.push('');
+    });
+    copyToClipboard(lines.join('\n').trimEnd());
+  }
+
+  function resetPairHistory() {
+    if (!confirm('ペア履歴をリセットします。よろしいですか？\n（スプレッドシートの「ペア履歴」シートの「--- リセット ---」の行を消せば元に戻せます）')) return;
+
+    callGas('reset').then(function() {
+      currentPairHistory = {};
+      pairHistoryLoaded = false; // 次回はサーバーから最新（空）の状態を取り直す
+      showToast('ペア履歴をリセットしました');
+    }).catch(function(err) {
+      showError('リセットに失敗しました：' + err.message, 'input-pair');
+    });
+  }
+
+  /* ==================== コピー共通 ==================== */
+
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() { showToast('Discord用にコピーしました！'); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Discord用にコピーしました！');
+    }
+  }
+
+  initPassGate();
+</script>
+</body>
+</html>

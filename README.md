@@ -5,6 +5,7 @@
 | ファイル | 中身 |
 |---|---|
 | `index.html` | Webページ本体。冒頭の `APPS_SCRIPT_URL` の GAS からデータを読み込んで表示する |
+| `group.html` | 運営用の「グループ分け／ランダム1on1」ツール（https://tankyutown.github.io/Tankyutown-database/group.html ）。メンバー向けのページからはリンクしない |
 | `gas/member_directory.gs` | データを渡す GAS（Apps Script のファイル `member_directory`）の**控え**。変えたら Apps Script に貼り替える |
 | `tests/member_directory.test.js` | GAS の処理の確認（`node tests/member_directory.test.js`） |
 | `images/` | 左上のアイコン（Qたん）とタブのアイコン。Googleドライブの画像に頼らず、リポジトリに置く |
@@ -43,3 +44,9 @@
 - **GAS を直したら** … `gas/member_directory.gs` の中身を Apps Script のエディタのファイル `member_directory` に丸ごと貼り替えて保存し、
   「デプロイ」→「デプロイを管理」→ 鉛筆マーク →「バージョン：新バージョン」→「デプロイ」（URLは変わらない）。
   反映まで、GAS のキャッシュで最大5分かかる。
+
+## グループ分けツール（`group.html`・運営用）
+- 開くと運営の合言葉を聞かれる（GAS のスクリプト プロパティ `TOWN_TOOLS_PASSPHRASE`。探究者DBの合言葉とは別）。一度入れるとその端末に保存される。
+- グループ分けはブラウザの中だけで行う。ランダム1on1の「前にペアになった人を避ける」ための履歴は、GAS（tankyutown/Tankyutown の `gas/town_tools.gs`）が
+  スプレッドシートの「ペア履歴」シートに1組1行で持つ。「履歴をリセット」はシートに「--- リセット ---」の行を足す（その行を消せば元に戻る）。
+- 画面を直すときは `group.html` を直して main に入れるだけ（GAS の貼り替えは要らない）。
