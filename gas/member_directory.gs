@@ -17,7 +17,7 @@
        ページから届いた合言葉が一致したときだけデータを返す。未設定なら、だれにも返さない。
      ・合言葉を変えるときは、このプロパティを書き換えるだけ（再デプロイ不要）。
      ・ページからの問い合わせは、このファイルの doGet(e) が受け取る（このプロジェクトの doGet はここだけ）。
-     ・page=news / group は、運営ツール（tankyutown/Tankyutown の gas/town_tools.gs の townToolPage）に回す。
+     ・page=group は、運営ツール（tankyutown/Tankyutown の gas/town_tools.gs の townToolPage）に回す。
        運営ツールは別の合言葉（TOWN_TOOLS_PASSPHRASE）で守られている。
 
    ★ 設定 — シート名・列名を変えた場合はここを変更してください
@@ -74,8 +74,8 @@ function jsonOutput(value) {
 function doGet(e) {
   const page = e && e.parameter ? e.parameter.page : "";
   if (page === "members") return getMemberDirectoryJson(e);
-  // 運営ツール（タウンニュース生成・グループ分け）。合言葉の確認は townToolPage が行う
-  if ((page === "news" || page === "group") && typeof townToolPage === "function") return townToolPage(e);
+  // 運営ツール（グループ分け）。合言葉の確認は townToolPage が行う
+  if (page === "group" && typeof townToolPage === "function") return townToolPage(e);
   return jsonOutput({ error: "unknown_page" });
 }
 
