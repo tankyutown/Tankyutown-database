@@ -28,7 +28,7 @@
 - ページは最初に合言葉を聞き、その端末に覚えておく。合言葉が違えば、もう一度聞く（前に表示したデータも消す）。
 - **合言葉を変える** … スクリプト プロパティを書き換えるだけ（再デプロイ不要。GASのキャッシュは合言葉の確認のあとなので、すぐ効く）。
   メンバーには Discord のメンバー限定のチャンネルで知らせる。外に漏れたと思ったら、すぐ変える。
-- ページからの問い合わせは `gas/member_directory.gs` の `doGet(e)` が受け取る。この Apps Script のプロジェクトの `doGet` はここだけ（ほかのファイルに書かない）。`page=group` は運営ツール（tankyutown/Tankyutown の `gas/town_tools.gs`）に回す。
+- ページからの問い合わせは `gas/member_directory.gs` の `doGet(e)` が受け取る。この Apps Script のプロジェクトの `doGet` はここだけ（ほかのファイルに書かない）。`page=group` は運営ツール（tankyutown/Tankyutown の `gas/town_tools.gs`）に、`page=oneonone` は1on1のお誘いツール（同じく `gas/one_on_one.gs`）に回す。
 - 合言葉は全角・半角、前後の空白の違いを区別しない。違うときは、総当たりを遅らせるため1.5秒待ってから返す。
 
 ## 直すとき
@@ -44,6 +44,14 @@
 - **GAS を直したら** … `gas/member_directory.gs` の中身を Apps Script のエディタのファイル `member_directory` に丸ごと貼り替えて保存し、
   「デプロイ」→「デプロイを管理」→ 鉛筆マーク →「バージョン：新バージョン」→「デプロイ」（URLは変わらない）。
   反映まで、GAS のキャッシュで最大5分かかる。
+
+## 1on1のお誘い（`index.html` のポップアップ）
+
+- メンバーの詳細を開くと「🤝 1on1に誘う」。自分の探究ネーム・理由（任意）・口調をえらぶと、GAS（tankyutown/Tankyutown の `gas/one_on_one.gs`）が
+  Claude で「お誘いの下書き」と「話題を3つ」をつくって返す。送るのは本人（コピーして相手のメンバールームへ）。
+- GAS とは `?page=oneonone&action=draft|bridge&pass=…&target=相手の会員番号&self=自分の会員番号&reason=…&tone=…` でやり取りする。合言葉は探究者DBと同じ。
+- 使うたびに運営アラートチャンネルに知らせが届く。AI に送る情報・オプトアウト（シートの `AI利用` 列）などの決めごとは tankyutown/Tankyutown の docs/decisions.md #31。
+- 返ってきた文は `textContent` で出す（innerHTML に入れない）。
 
 ## グループ分けツール（`group.html`・運営用）
 - 開くと運営の合言葉を聞かれる（GAS のスクリプト プロパティ `TOWN_TOOLS_PASSPHRASE`。探究者DBの合言葉とは別）。一度入れるとその端末に保存される。

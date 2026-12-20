@@ -481,6 +481,20 @@ body {
   transition: opacity 0.15s;
 }
 .room-btn:hover { opacity: 0.85; }
+/* 1on1のお誘い（gas/one_on_one.gs は tankyutown/Tankyutown にある） */
+.ooo-open { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-light); border: 1px solid var(--accent-mid); padding: 7px 14px; border-radius: var(--radius-pill); cursor: pointer; }
+.ooo-panel { display: none; margin: 0 0 1rem; padding: 12px; border: 1px solid var(--accent-mid); border-radius: var(--radius); background: var(--accent-light); font-size: 13px; color: var(--text); }
+.ooo-panel.show { display: block; }
+.ooo-panel label { display: block; font-size: 11px; font-weight: 700; color: var(--accent); margin: 8px 0 2px; }
+.ooo-panel select, .ooo-panel textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+.ooo-panel textarea { resize: vertical; }
+.ooo-note { font-size: 11px; color: var(--text-muted); line-height: 1.6; margin: 6px 0 0; }
+.ooo-warn { font-size: 12px; line-height: 1.6; margin: 8px 0 0; padding: 6px 8px; border-radius: 8px; background: var(--surface); }
+.ooo-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ooo-btns button, .ooo-btns a { font: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: var(--radius-pill); border: 1px solid var(--accent-mid); background: var(--surface); color: var(--accent); cursor: pointer; text-decoration: none; }
+.ooo-btns .ooo-main { background: var(--accent); color: #fff; border-color: var(--accent); }
+.ooo-btns button:disabled { opacity: 0.5; cursor: default; }
+.ooo-topics { margin: 4px 0 0; padding-left: 1.2em; line-height: 1.6; }
 .popup-avatar { width: 52px; height: 52px; font-size: 16px; flex-shrink: 0; }
 .popup-name { font-size: 16px; font-weight: 700; color: var(--text); }
 .popup-tanq { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
@@ -687,6 +701,7 @@ body {
       </div>
     </div>
     <div class="popup-room" id="pRoom"></div>
+    <div class="ooo-panel" id="oooPanel"></div>
     <div class="popup-section"><div class="popup-label">入会日</div><div class="popup-value" id="pJoined"></div></div>
     <div class="popup-section"><div class="popup-label">主な活動地域 / 誕生日 / MBTI</div><div class="popup-value" id="pBasic"></div></div>
     <div class="popup-section"><div class="popup-label">職業・取組</div><div class="popup-value" id="pWork"></div></div>
@@ -1630,6 +1645,7 @@ function openPopup(m) {
     pSns.appendChild(a);
   });
   renderRoomButton(m);
+  renderOneOnOneButton(m);
   renderInterviewSection(m);
   const overlay = document.getElementById("overlay");
   const popup = document.getElementById("popup");
@@ -1664,6 +1680,154 @@ function roomUrl(value) {
   const host = url.hostname.toLowerCase();
   if (host !== "discord.com" && !host.endsWith(".discord.com") && host !== "discordapp.com") return "";
   return url.href;
+}
+
+// ---- 1on1のお誘い ----
+// 相手の紹介から、AI（Claude）で「お誘いの下書き」と「話題を3つ」をつくる。送るのは本人が自分で行う。
+// 下書きは GAS（tankyutown/Tankyutown の gas/one_on_one.gs）がつくる。使うと運営アラートチャンネルに知らせが届く。
+// 決めごとは tankyutown/Tankyutown の docs/decisions.md #31。
+const OOO_SELF_KEY = "oneOnOneSelf";
+let oooTarget = null;
+
+function renderOneOnOneButton(m) {
+  const pRoom = document.getElementById("pRoom");
+  const panel = document.getElementById("oooPanel");
+  panel.classList.remove("show");
+  panel.innerHTML = "";
+  oooTarget = m;
+  if (!m.memberNo) return;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "ooo-open";
+  b.textContent = "🤝 1on1に誘う";
+  b.onclick = () => { panel.classList.contains("show") ? panel.classList.remove("show") : openOneOnOne(m); };
+  pRoom.appendChild(b);
+  pRoom.style.display = "";
+}
+
+function oooEl(tag, props, text) {
+  const el = document.createElement(tag);
+  Object.assign(el, props || {});
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function openOneOnOne(m) {
+  const panel = document.getElementById("oooPanel");
+  panel.innerHTML = "";
+  panel.appendChild(oooEl("div", { className: "ooo-note" },
+    "1on1のお誘いは、DM ではなく、ここから相手のメンバールームに送るのがおすすめです（トラブルを防ぐため）。" +
+    "使うと、だれがだれを誘おうとしたか（と理由）が運営に知らされます。"));
+
+  panel.appendChild(oooEl("label", { htmlFor: "oooSelf" }, "あなたの探究ネーム"));
+  const sel = oooEl("select", { id: "oooSelf" });
+  sel.appendChild(oooEl("option", { value: "" }, "えらんでください"));
+  const saved = localStorage.getItem(OOO_SELF_KEY) || "";
+  allMembers
+    .filter(x => x.memberNo && x !== m)
+    .slice().sort((a, b) => String(a.yomi || a.tanq).localeCompare(String(b.yomi || b.tanq), "ja"))
+    .forEach(x => {
+      const o = oooEl("option", { value: String(x.memberNo) }, x.tanq || x.name);
+      if (String(x.memberNo) === saved) o.selected = true;
+      sel.appendChild(o);
+    });
+  panel.appendChild(sel);
+
+  panel.appendChild(oooEl("label", { htmlFor: "oooReason" }, "話してみたい理由（なくてもよい・200字まで）"));
+  const reason = oooEl("textarea", { id: "oooReason", rows: 2, maxLength: 200,
+    placeholder: "例：同じ〇〇に興味があって、話を聞いてみたい" });
+  panel.appendChild(reason);
+  panel.appendChild(oooEl("div", { className: "ooo-note" }, "本名・学校名・連絡先などは書かないでください（AI に送られます）。"));
+
+  panel.appendChild(oooEl("label", { htmlFor: "oooTone" }, "口調"));
+  const tone = oooEl("select", { id: "oooTone" });
+  [["friendly", "やわらかめ"], ["polite", "ていねい"], ["casual", "くだけた感じ"]]
+    .forEach(([v, t]) => tone.appendChild(oooEl("option", { value: v }, t)));
+  panel.appendChild(tone);
+
+  const btns = oooEl("div", { className: "ooo-btns" });
+  const go = oooEl("button", { type: "button", className: "ooo-main" }, "✏️ 下書きをつくる");
+  btns.appendChild(go);
+  panel.appendChild(btns);
+  const out = oooEl("div", { id: "oooResult" });
+  panel.appendChild(out);
+
+  go.onclick = async () => {
+    if (!sel.value) { out.replaceChildren(oooEl("div", { className: "ooo-warn" }, "あなたの探究ネームをえらんでください")); return; }
+    localStorage.setItem(OOO_SELF_KEY, sel.value);
+    go.disabled = true;
+    out.replaceChildren(oooEl("div", { className: "ooo-note" }, "つくっています…（30秒ほどかかることがあります）"));
+    const r = await oooCall({ action: "draft", target: m.memberNo, self: sel.value, reason: reason.value.trim(), tone: tone.value });
+    go.disabled = false;
+    if (oooTarget !== m) return;   // 待っているあいだに別の人を開いた
+    renderOneOnOneResult(out, m, r, sel.value, reason.value.trim());
+  };
+  panel.classList.add("show");
+}
+
+async function oooCall(params) {
+  const pass = localStorage.getItem(PASS_STORAGE_KEY) || "";
+  const q = new URLSearchParams(Object.assign({ page: "oneonone", pass }, params));
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?${q.toString()}`);
+    return await res.json();
+  } catch (e) {
+    return { error: "network" };
+  }
+}
+
+const OOO_ERRORS = {
+  not_ready: "いまは準備中です。もう少し待ってね。",
+  not_configured: "いまは準備中です。もう少し待ってね。",
+  limit: "今日はたくさん使われたので、ここまでです。明日また使ってください。",
+  not_found: "この人には、いまは使えません。",
+  wrong_passphrase: "合言葉が変わったようです。ページを開き直してください。",
+};
+
+function renderOneOnOneResult(out, m, r, selfNo, reasonText) {
+  out.replaceChildren();
+  const minorNote = () => {
+    if (r.minor) out.appendChild(oooEl("div", { className: "ooo-warn" },
+      "🌱 18歳未満のメンバーとのやりとりになります。はじめは短めに、メンバールームなどみんなから見える場所で話すのがおすすめです。" +
+      "運営に間をつないでもらうこともできます。"));
+  };
+  const text = oooEl("textarea", { rows: 7 });
+  if (r.status === "ok") {
+    out.appendChild(oooEl("label", {}, "お誘いの下書き（自由に直してください）"));
+    text.value = r.message;
+    out.appendChild(text);
+    out.appendChild(oooEl("label", {}, "話題のヒント"));
+    const ul = oooEl("ul", { className: "ooo-topics" });
+    r.topics.forEach(t => ul.appendChild(oooEl("li", {}, t)));
+    out.appendChild(ul);
+  } else if (r.status === "opted_out" || r.status === "failed") {
+    out.appendChild(oooEl("div", { className: "ooo-warn" },
+      "作成できませんでした。下の欄に、あなたの言葉でお誘いを書いてみてください。"));
+    text.placeholder = "例：はじめまして！〇〇に興味があって、よかったら30分ほどお話ししませんか？";
+    out.appendChild(text);
+  } else {
+    out.appendChild(oooEl("div", { className: "ooo-warn" }, OOO_ERRORS[r.error] || "うまくいきませんでした。時間をおいてもう一度試してください。"));
+    return;
+  }
+  minorNote();
+
+  const btns = oooEl("div", { className: "ooo-btns" });
+  const copy = oooEl("button", { type: "button", className: "ooo-main" }, "📋 コピー");
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(text.value); copy.textContent = "✅ コピーしました"; }
+    catch (e) { text.select(); copy.textContent = "選んだ文字をコピーしてください"; }
+  };
+  btns.appendChild(copy);
+  const url = roomUrl(m.room);
+  if (url) btns.appendChild(oooEl("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, "💬 相手のメンバールームを開く"));
+  const bridge = oooEl("button", { type: "button" }, "🙋 運営に間をつないでもらう");
+  bridge.onclick = async () => {
+    bridge.disabled = true;
+    const b = await oooCall({ action: "bridge", target: m.memberNo, self: selfNo, reason: reasonText });
+    bridge.textContent = b && b.ok ? "✅ 運営に伝えました" : "伝えられませんでした";
+  };
+  btns.appendChild(bridge);
+  out.appendChild(btns);
 }
 
 // "### ■見出し\n本文..." の形式のテキストを、見出しごとのブロックに分割する

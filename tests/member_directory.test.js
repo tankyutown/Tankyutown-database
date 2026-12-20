@@ -64,6 +64,8 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   // 運営ツールのファイル（town_tools.gs）が無いときは、group も何も返さない。news（タウンニュース生成）は廃止
   assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'group', pass: 'たんきゅうタウン2026' } }).text), { error: 'unknown_page' });
   assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'news', pass: 'たんきゅうタウン2026' } }).text), { error: 'unknown_page' });
+  // 1on1のお誘いツール（one_on_one.gs）が無いときも、何も返さない
+  assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'oneonone', pass: 'たんきゅうタウン2026' } }).text), { error: 'unknown_page' });
   assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'members', pass: 'ちがう合言葉です' } }).text), { error: 'wrong_passphrase' });
   console.log('gas member_directory: passphrase OK');
 }
