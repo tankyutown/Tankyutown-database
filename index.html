@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>探究者DB</title>
 <link rel="icon" type="image/png" href="images/favicon.png">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 文字：探究横丁のLP（tankyuuyokochou.com/lp/）と同じ。見出しは Zen Maru Gothic、本文は Noto Sans JP -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 
 <script>
 /* ============================================================
@@ -29,23 +30,29 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
    探究横丁 LitLink に合わせたクリーム×イエロー系パレット
    ============================================================ */
 :root {
-  --bg: #FDF8EE;           /* ページ全体の背景：温かみのあるクリーム */
-  --surface: #FFFDF5;      /* カードやポップアップの背景：白に近いクリーム */
-  --border: #F0E4B0;       /* 枠線（薄い）：淡いゴールド */
-  --border-strong: #E8C840; /* 枠線（濃い）：イエロー */
-  --text: #3D2B00;         /* メインの文字色：ブラウン */
-  --text-muted: #8A6F2E;   /* サブの文字色：ライトブラウン */
-  --accent: #D4A000;       /* アクセントカラー：ゴールドイエロー */
-  --accent-light: #FDF3CC; /* アクセントの薄い版：ペールイエロー */
-  --accent-mid: #F5C518;   /* アクセントの中間：明るいイエロー */
-  --tag-bg: #FEF4CC;       /* タグの背景：ペールイエロー */
+  --bg: #FFFDF8;           /* ページ全体の背景：クリーム（LP と同じ） */
+  --surface: #FFFFFF;      /* カードやポップアップの背景：白 */
+  --border: #EEE6D5;       /* 枠線（薄い）：ベージュ */
+  --border-strong: #F8CA3F; /* 枠線（濃い）：イエロー */
+  --text: #505050;         /* メインの文字色：やわらかい黒（LP と同じ） */
+  --text-muted: #857B6A;   /* サブの文字色：グレージュ */
+  --accent: #A95D17;       /* 見出しのラベルなどの文字色：ブラウン（LP の小見出しと同じ） */
+  --accent-light: #FFF6CC; /* アクセントの薄い版：ペールイエロー */
+  --accent-mid: #F8CA3F;   /* アクセントの中間：イエロー */
+  --tag-bg: #FFF6CC;       /* タグの背景：ペールイエロー */
   --tag-text: #7A5500;     /* タグの文字色：ダークブラウン */
-  --map-bg: #FAF0D0;       /* マップ背景：少し濃いクリーム */
-  --edge-line: #6B8FBF;    /* マップ上のタグつながり線：青系 */
-  --font-main: 'M PLUS Rounded 1c', sans-serif;
-  --font-display: 'M PLUS Rounded 1c', sans-serif;
-  --radius: 12px;
-  --radius-sm: 8px;
+  --map-bg: #FFF8DC;       /* マップ背景：ライトイエロー */
+  --edge-line: #527B9F;    /* マップ上のタグつながり線：青系 */
+  --yellow: #F8CA3F;       /* ボタンの色：イエロー（文字は --on-yellow） */
+  --on-yellow: #3D3420;    /* イエローの上の文字色 */
+  --blue: #306AA7;         /* 探究タグの文字色：ブルー（LP のラベルと同じ） */
+  --blue-soft: #EEF5FB;    /* 探究タグの背景：ライトブルー */
+  --band: #FFF8DC;         /* 帯の背景：ライトイエロー（LP の帯と同じ） */
+  --shadow: 0 10px 26px rgba(119, 91, 38, .10);
+  --font-main: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+  --font-display: 'Zen Maru Gothic', 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif;
+  --radius: 18px;
+  --radius-sm: 10px;
   --radius-pill: 999px;
 }
 
@@ -67,6 +74,12 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
     --tag-text: #F0D060;
     --map-bg: #181400;
     --edge-line: #6F94CC;
+    --yellow: #E8B820;
+    --on-yellow: #2A2200;
+    --blue: #8DB8E0;
+    --blue-soft: #1F2A36;
+    --band: #262000;
+    --shadow: none;
   }
 }
 :root[data-theme="dark"] {
@@ -83,21 +96,33 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
   --tag-text: #F0D060;
   --map-bg: #181400;
   --edge-line: #6F94CC;
+  --yellow: #E8B820;
+  --on-yellow: #2A2200;
+  --blue: #8DB8E0;
+  --blue-soft: #1F2A36;
+  --band: #262000;
+  --shadow: none;
 }
 :root[data-theme="light"] {
-  --bg: #FDF8EE;
-  --surface: #FFFDF5;
-  --border: #F0E4B0;
-  --border-strong: #E8C840;
-  --text: #3D2B00;
-  --text-muted: #8A6F2E;
-  --accent: #D4A000;
-  --accent-light: #FDF3CC;
-  --accent-mid: #F5C518;
-  --tag-bg: #FEF4CC;
-  --tag-text: #7A5500;
-  --map-bg: #FAF0D0;
-  --edge-line: #6B8FBF;
+  --bg: #FFFDF8;           /* ページ全体の背景：クリーム（LP と同じ） */
+  --surface: #FFFFFF;      /* カードやポップアップの背景：白 */
+  --border: #EEE6D5;       /* 枠線（薄い）：ベージュ */
+  --border-strong: #F8CA3F; /* 枠線（濃い）：イエロー */
+  --text: #505050;         /* メインの文字色：やわらかい黒（LP と同じ） */
+  --text-muted: #857B6A;   /* サブの文字色：グレージュ */
+  --accent: #A95D17;       /* 見出しのラベルなどの文字色：ブラウン（LP の小見出しと同じ） */
+  --accent-light: #FFF6CC; /* アクセントの薄い版：ペールイエロー */
+  --accent-mid: #F8CA3F;   /* アクセントの中間：イエロー */
+  --tag-bg: #FFF6CC;       /* タグの背景：ペールイエロー */
+  --tag-text: #7A5500;     /* タグの文字色：ダークブラウン */
+  --map-bg: #FFF8DC;       /* マップ背景：ライトイエロー */
+  --edge-line: #527B9F;    /* マップ上のタグつながり線：青系 */
+  --yellow: #F8CA3F;       /* ボタンの色：イエロー（文字は --on-yellow） */
+  --on-yellow: #3D3420;    /* イエローの上の文字色 */
+  --blue: #306AA7;         /* 探究タグの文字色：ブルー（LP のラベルと同じ） */
+  --blue-soft: #EEF5FB;    /* 探究タグの背景：ライトブルー */
+  --band: #FFF8DC;         /* 帯の背景：ライトイエロー（LP の帯と同じ） */
+  --shadow: 0 10px 26px rgba(119, 91, 38, .10);
 }
    
 body {
@@ -618,6 +643,55 @@ body {
 .pass-gate button { margin-top: 12px; padding: 10px 24px; font: inherit; font-weight: bold; cursor: pointer;
   border: none; border-radius: var(--radius-pill); background: var(--accent); color: #fff; }
 .pass-gate .pass-error { color: #C0392B; font-size: .85rem; margin-top: 10px; min-height: 1.2em; }
+
+/* ============================================================
+   探究横丁の LP（tankyuuyokochou.com/lp/）に合わせた見た目
+   ・見出しは丸ゴシック（Zen Maru Gothic）で字間を広めに
+   ・ボタンはイエローの丸いボタン（文字は濃い色）
+   ・カードは白地に、上だけイエローの線と、やわらかい影
+   ・探究タグはライトブルーのラベル
+   ============================================================ */
+body { line-height: 1.75; letter-spacing: .02em; }
+.header { background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border); height: 64px; }
+.header-title { font-family: var(--font-display); color: var(--text); letter-spacing: .1em; font-weight: 700; }
+.search-input { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-pill); padding-left: 18px; }
+.search-input:focus { border-color: var(--yellow); box-shadow: 0 0 0 3px color-mix(in srgb, var(--yellow) 30%, transparent); outline: none; }
+.sort-btn, .tab-bar { border-radius: var(--radius-pill); border-color: var(--border); background: var(--surface); color: var(--text); }
+.tab-btn { border-radius: var(--radius-pill); }
+.tab-btn.active { background: var(--yellow); color: var(--on-yellow); font-weight: 700; }
+.filter-label { font-family: var(--font-display); color: var(--accent); font-weight: 700; letter-spacing: .09em;
+  display: flex; align-items: center; gap: 8px; }
+.filter-label::before { content: ""; width: 18px; height: 4px; border-radius: 4px; background: var(--yellow); }
+.filter-tag { background: var(--surface); border-color: var(--border); border-radius: var(--radius-pill); color: var(--text); }
+.filter-tag:hover { border-color: var(--yellow); }
+.filter-tag.active { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); font-weight: 700; }
+.member-card { border: 1px solid var(--border); border-top: 4px solid var(--yellow); box-shadow: var(--shadow); }
+.member-card:hover { border-color: var(--border); border-top-color: var(--yellow); transform: translateY(-3px);
+  box-shadow: 0 16px 32px rgba(119, 91, 38, .14); }
+.avatar { border-color: var(--yellow); }
+.card-name, .popup-name, .map-node-name { font-family: var(--font-display); font-weight: 700; letter-spacing: .05em; }
+.card-gen, .popup-gen { background: var(--accent-light); border-color: transparent; color: var(--tag-text); }
+.mini-tag, .popup-tag, .map-node-tag { background: var(--blue-soft); color: var(--blue); }
+.popup { border: none; border-top: 6px solid var(--yellow); border-radius: 24px; box-shadow: 0 24px 60px rgba(60, 45, 15, .22); }
+.popup-name { font-size: 18px; }
+.popup-label { font-family: var(--font-display); color: var(--accent); letter-spacing: .09em; font-size: 11px; }
+.popup-close, .popup-copy-img { background: var(--surface); border-color: var(--border); }
+.room-btn, .ooo-btns .ooo-main, .pass-gate button { background: var(--yellow); color: var(--on-yellow); border-color: var(--yellow);
+  font-weight: 800; box-shadow: 0 6px 16px color-mix(in srgb, var(--yellow) 35%, transparent); }
+.room-btn:hover, .ooo-btns .ooo-main:hover, .pass-gate button:hover { transform: translateY(-1px); opacity: 1; }
+.ooo-open { background: var(--surface); border-color: var(--border); color: var(--text); }
+.ooo-open:hover { border-color: var(--yellow); }
+.ooo-panel { background: var(--band); border: none; border-radius: var(--radius); }
+.ooo-panel label { font-family: var(--font-display); color: var(--accent); letter-spacing: .06em; }
+.ooo-btns button, .ooo-btns a { border-color: var(--border); color: var(--text); }
+.theme-toggle { border-color: var(--border); background: var(--surface); border-radius: var(--radius-pill); }
+.pass-gate { border: none; border-top: 6px solid var(--yellow); border-radius: 24px; box-shadow: var(--shadow); }
+.pass-gate h2 { font-family: var(--font-display); letter-spacing: .1em; font-size: 1.3rem; }
+/* LP の見出しの下の「イエローの点線」 */
+.pass-gate h2::after { content: ""; display: block; width: 120px; height: 5px; margin: 12px auto 4px; border-radius: 5px;
+  background: repeating-linear-gradient(90deg, var(--yellow) 0 14px, transparent 14px 24px); }
+.pass-gate input { border-color: var(--border); border-radius: var(--radius-pill); text-align: center; }
 </style>
 </head>
 <body>
