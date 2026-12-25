@@ -6,6 +6,7 @@
 |---|---|
 | `index.html` | Webページ本体。冒頭の `APPS_SCRIPT_URL` の GAS からデータを読み込んで表示する |
 | `group.html` | 運営用の「グループ分け／ランダム1on1」ツール（https://tankyutown.github.io/Tankyutown-database/group.html ）。メンバー向けのページからはリンクしない |
+| `stats.html` | 運営用の統計サイト（https://tankyutown.github.io/Tankyutown-database/stats.html ）。メンバー向けのページからはリンクしない |
 | `gas/member_directory.gs` | データを渡す GAS（Apps Script のファイル `member_directory`）の**控え**。変えたら Apps Script に貼り替える |
 | `tests/member_directory.test.js` | GAS の処理の確認（`node tests/member_directory.test.js`） |
 | `images/` | 左上のアイコン（Qたん）とタブのアイコン。Googleドライブの画像に頼らず、リポジトリに置く |
@@ -28,7 +29,7 @@
 - ページは最初に合言葉を聞き、その端末に覚えておく。合言葉が違えば、もう一度聞く（前に表示したデータも消す）。
 - **合言葉を変える** … スクリプト プロパティを書き換えるだけ（再デプロイ不要。GASのキャッシュは合言葉の確認のあとなので、すぐ効く）。
   メンバーには Discord のメンバー限定のチャンネルで知らせる。外に漏れたと思ったら、すぐ変える。
-- ページからの問い合わせは `gas/member_directory.gs` の `doGet(e)` が受け取る。この Apps Script のプロジェクトの `doGet` はここだけ（ほかのファイルに書かない）。`page=group` は運営ツール（tankyutown/Tankyutown の `gas/town_tools.gs`）に、`page=oneonone` は1on1のお誘いツール（同じく `gas/one_on_one.gs`）に回す。
+- ページからの問い合わせは `gas/member_directory.gs` の `doGet(e)` が受け取る。この Apps Script のプロジェクトの `doGet` はここだけ（ほかのファイルに書かない）。`page=group` は運営ツール（tankyutown/Tankyutown の `gas/town_tools.gs`）に、`page=oneonone` は1on1のお誘いツール（同じく `gas/one_on_one.gs`）に、`page=stats` は統計サイト（同じく `gas/stats.gs`）に回す。
 - 合言葉は全角・半角、前後の空白の違いを区別しない。違うときは、総当たりを遅らせるため1.5秒待ってから返す。
 
 ## 直すとき
@@ -58,3 +59,9 @@
 - グループ分けはブラウザの中だけで行う。ランダム1on1の「前にペアになった人を避ける」ための履歴は、GAS（tankyutown/Tankyutown の `gas/town_tools.gs`）が
   スプレッドシートの「ペア履歴」シートに1組1行で持つ。「履歴をリセット」はシートに「--- リセット ---」の行を足す（その行を消せば元に戻る）。
 - 画面を直すときは `group.html` を直して main に入れるだけ（GAS の貼り替えは要らない）。
+
+## 統計サイト（`stats.html`・運営用）
+- 合言葉は GAS のスクリプト プロパティ `STATS_PASSPHRASE`（探究者DBの合言葉とは別）。一度入れるとその端末に保存される。
+- GAS（tankyutown/Tankyutown の `gas/stats.gs`）が集計した数だけを `?page=stats&pass=…` で受け取る。名前などは届かない。
+- 「発信用」の画像は、5名未満の項目をほかの項目とまとめて作る（tankyutown/Tankyutown の docs/decisions.md #36。外さない）。
+- `stats.html?demo` で、架空の数字の画面を確かめられる。画面を直すときは `stats.html` を直して main に入れるだけ。

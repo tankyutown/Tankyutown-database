@@ -66,6 +66,12 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'news', pass: 'たんきゅうタウン2026' } }).text), { error: 'unknown_page' });
   // 1on1のお誘いツール（one_on_one.gs）が無いときも、何も返さない
   assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'oneonone', pass: 'たんきゅうタウン2026' } }).text), { error: 'unknown_page' });
+  // 統計サイト（stats.gs）が無いときも、何も返さない。あるときは statsPage に回す
+  assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'stats', pass: 'たんきゅうタウン2026' } }).text), { error: 'unknown_page' });
+  {
+    const h = new Function(...names, src + '; function statsPage() { return "stats"; } return doGet;')(...names.map(n => stubs[n]));
+    assert.strictEqual(h({ parameter: { page: 'stats' } }), 'stats');
+  }
   assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'members', pass: 'ちがう合言葉です' } }).text), { error: 'wrong_passphrase' });
   console.log('gas member_directory: passphrase OK');
 }

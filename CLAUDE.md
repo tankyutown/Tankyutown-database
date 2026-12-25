@@ -10,5 +10,6 @@ Discordのツールのリポジトリ（tankyutown/Tankyutown）の `CLAUDE.md` 
 - この Apps Script のプロジェクトの `doGet` は `gas/member_directory.gs` だけ。運営ツール（`page=group`）は tankyutown/Tankyutown の `gas/town_tools.gs` に回す。
 - `index.html` の「🤝 1on1に誘う」は、GAS（tankyutown/Tankyutown の `gas/one_on_one.gs`）と `?page=oneonone` でやり取りする。返ってきた文は `textContent` で出す。
 - `group.html` は運営用のグループ分けツール。GAS とは `?page=group&action=history|save|reset&pass=` でやり取りする（GAS 側は tankyutown/Tankyutown の `gas/town_tools.gs`）。合言葉は探究者DBのものとは別（`TOWN_TOOLS_PASSPHRASE`）。名前は `textContent` で出す。
+- `stats.html` は運営用の統計サイト。GAS とは `?page=stats&pass=` でやり取りする（GAS 側は tankyutown/Tankyutown の `gas/stats.gs`）。このリポジトリは公開なので、本物の数字を書かない。発信用の「5名未満はまとめる」を外さない。
 - 変えたら `node tests/member_directory.test.js` を流す。ページはブラウザで開いて、偽のデータで表示を確かめる。
 - メンバーが書いた文字（名前・タグ・リンクなど）を `innerHTML` に入れるときは、必ず `escapeHtml()` を通す。リンクは http/https のものだけにする。

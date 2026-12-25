@@ -19,6 +19,7 @@
      ・ページからの問い合わせは、このファイルの doGet(e) が受け取る（このプロジェクトの doGet はここだけ）。
      ・page=group は、運営ツール（tankyutown/Tankyutown の gas/town_tools.gs の townToolPage）に回す。
        運営ツールは別の合言葉（TOWN_TOOLS_PASSPHRASE）で守られている。
+     ・page=stats は、統計サイト（tankyutown/Tankyutown の gas/stats.gs の statsPage）に回す。別の合言葉（STATS_PASSPHRASE）で守られている。
      ・page=oneonone は、1on1のお誘いツール（tankyutown/Tankyutown の gas/one_on_one.gs の oneOnOnePage）に回す。
 
    ★ 設定 — シート名・列名を変えた場合はここを変更してください
@@ -80,6 +81,8 @@ function doGet(e) {
   if (page === "group" && typeof townToolPage === "function") return townToolPage(e);
   // 1on1のお誘いツール（メンバー用。合言葉は探究者DBと同じ。確認は oneOnOnePage が行う）
   if (page === "oneonone" && typeof oneOnOnePage === "function") return oneOnOnePage(e);
+  // 統計サイト（運営用。別の合言葉 STATS_PASSPHRASE。確認は tankyutown/Tankyutown の gas/stats.gs の statsPage が行う）
+  if (page === "stats" && typeof statsPage === "function") return statsPage(e);
   return jsonOutput({ error: "unknown_page" });
 }
 

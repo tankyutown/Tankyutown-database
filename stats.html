@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>探究タウンの統計</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="images/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFDF8,#1E1800);--card:light-dark(#fff,#2A2200);--line:light-dark(#EEE6D5,#4a3e10);
+--ink:light-dark(#3D3420,#F5E8C0);--sub:light-dark(#756b5a,#c9ad63);--band:light-dark(#F8CA3F,#3b2f00);--onband:light-dark(#3D3420,#F5E8C0);
+--stroke:light-dark(#A95D17,#F5C518);--area:light-dark(#F8CA3F,#8a6d0c);--axis:light-dark(#cfc4ac,#6B5500);
+--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c0:light-dark(#b3ab9b,#8b8064)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans JP','Hiragino Sans',sans-serif;overflow-x:clip}
+h1,h2,.num,button{font-family:'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif}
+header{background:var(--band);color:var(--onband);padding:18px 16px 26px}
+.in{max-width:1040px;margin:auto}
+.top{display:flex;align-items:center;gap:12px}.top img{width:52px;height:52px;border-radius:50%;background:#fff}
+h1{font-size:26px;line-height:1.2;margin:0;font-weight:900}.top p{margin:2px 0 0;font-size:13px}
+.kpis{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:14px;margin-top:20px;align-items:end}
+.kpis span{display:block;font-size:13px}.num{font-weight:900;font-size:30px;line-height:1.1}.num small{font-size:.5em;margin-left:2px}
+.kpis div:first-child .num{font-size:64px}
+.bar{max-width:1072px;margin:0 auto;padding:16px 16px 0;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.seg{display:flex;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;color:var(--ink);font-size:15px;font-weight:700;padding:0 18px;min-height:44px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#F8CA3F;color:#3D3420}
+button:focus-visible,canvas:focus-visible,summary:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+main{max-width:1072px;margin:auto;padding:16px}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px}.wide{grid-column:1/-1}
+h2{font-size:20px;line-height:1.35;margin:0}.card>p{margin:4px 0 10px;font-size:14px;color:var(--sub)}
+.plot{position:relative}canvas{display:block;width:100%;touch-action:pan-y}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.5;white-space:pre;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:0 0 6px}.key i,td i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--sub);text-decoration:underline}
+.scroll{overflow:auto;max-height:340px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--card)}
+figure{margin:0}figure img{width:100%;display:block;border-radius:14px;border:1px solid var(--line)}figcaption{font-size:14px;color:var(--sub);padding:8px 2px}
+form{max-width:420px;margin:32px auto;padding:0 16px}form[hidden]{display:none}form p{font-size:14px}#msg{color:light-dark(#b3261e,#ff9c8f);min-height:1.6em}
+input{width:100%;min-height:48px;padding:0 14px;font-size:16px;border:1px solid var(--axis);border-radius:12px;background:var(--card);color:var(--ink);margin-bottom:12px}
+.go,.save{min-height:44px;border:0;border-radius:999px;background:#F8CA3F;color:#3D3420;font-size:15px;font-weight:700;padding:0 22px;cursor:pointer}.go:disabled{opacity:.5}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lead{grid-column:1/-1;margin:0;font-size:15px}
+footer{max-width:1072px;margin:auto;padding:8px 16px 48px;font-size:13px;color:var(--sub)}
+@media(max-width:760px){section{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="in"><div class="top"><img id="qtan" alt="" src="images/qtan-icon.png"><div><h1>探究タウンの統計</h1><p id="asof">運営用のページです</p></div></div>
+<div class="kpis" id="kpis"></div></div></header>
+<form id="gate" autocomplete="off" hidden><h2>運営用のページです</h2><p>統計サイトの合言葉を入れてください。</p>
+<input type="password" id="pass" aria-label="合言葉" placeholder="合言葉"><button class="go">ひらく</button><p id="msg" role="status"></p></form>
+<div id="app" hidden><div class="bar"><div class="seg" id="tabs"><button data-v="ops">運営用</button><button data-v="pub">発信用</button></div>
+<div class="seg" id="period"><button data-v="12">この1年</button><button data-v="0">全期間</button></div>
+<div class="seg" id="shape"><button data-v="sq">正方形</button><button data-v="wide">横長</button></div></div>
+<main><section id="ops"></section><section id="pub" hidden></section></main>
+<footer>会員数・入退会・イベント数は「年表」シート、世代と活動拠点は「探究者DB」シートを集計して表示します。活動拠点は、複数書いている人も最初の1つで数えます。発信用では、5名未満の項目をほかの項目とまとめます。</footer></div>
+<script>{
+const $=i=>document.getElementById(i);
+// ── データ。合言葉が合うときだけ、GAS(tankyutown/Tankyutown の gas/stats.gs)が集計済みの数を返す
+const APPS_SCRIPT_URL="https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAGYbP9kk0AWbhY5HDJVmXNUZHqnleFxDIhcWjidx9dOaoQymha6qHL/exec";   // index.html と同じ Web アプリ
+const PASS_KEY='statsPass',BLANK='未記入',ABROAD='海外・その他',DEMO=location.search==='?demo';   // stats.html?demo … 架空の数字で画面を確かめる
+let M=[],L,N=0,GEN=[],REG=[],ALL={},hue={};
+const demo=()=>{const months=[];let t=0,s=7;const rnd=n=>(s=(s*1103515245+12345)%2147483648,Math.floor(s/2147483648*n));
+for(let y=2022,m=6;y<2027;m==12?(m=1,y++):m++){const i=t?1+rnd(5):11,o=t?Math.min(rnd(3),i):0,b=t;t+=i-o;months.push({y,m,i,o,t,p:b?((i-o)/b*100).toFixed(1)+'%':'',on:b?1+rnd(4):0,re:b?rnd(3):0})}
+const mk=a=>a.map(([n,v])=>({n,v}));return{asof:'2026/12/25 10:00',months,gen:mk([['小学生',3],['中学生',15],['高校生',40],['大学生・学生',38],['社会人・大人',55],[BLANK,4]]),reg:mk([['北海道',8],['東北',7],['関東',60],['中部',18],['近畿',28],['中国',6],['四国',3],['九州・沖縄',14],[ABROAD,6],[BLANK,5]])}};
+// 5名未満は「その他」へ。「その他」も5名未満なら、次に少ない項目も入れる
+const fold=(a,max)=>{const s=[...a].sort((x,y)=>y.v-x.v);let k=s.filter(x=>x.v>=5&&x.n!=ABROAD).slice(0,max),r=s.filter(x=>!k.includes(x)),q=r.reduce((p,x)=>p+x.v,0);
+while(q&&q<5&&k.length>1)q+=k.pop().v;k=a.filter(x=>k.includes(x));return q?[...k,{n:'その他',v:q,etc:1}]:k};
+
+const pubGen=()=>{const a=GEN.find(x=>x.n=='小学生'),b=GEN.find(x=>x.n=='中学生');return!a||!b||a.v>=5&&b.v>=5?GEN:[{n:'小・中学生',v:a.v+b.v},...GEN.filter(x=>x!=a&&x!=b)]};
+const st={tab:'ops',period:12,shape:'sq'};
+const data=()=>st.period?M.slice(-st.period):M;
+const span=()=>st.period?'この1年':'これまで';
+const NAMES=['bg','card','line','ink','sub','stroke','area','axis','c1','c2','c3','c4','c5','c0'];
+const LIGHT={bg:'#FFFDF8',card:'#fff',line:'#EEE6D5',ink:'#3D3420',sub:'#756b5a',stroke:'#A95D17',area:'#F8CA3F',axis:'#cfc4ac',c1:'#257de0',c2:'#f47230',c3:'#00b894',c4:'#f2a600',c5:'#ee7fac',c0:'#b3ab9b'};
+const theme=()=>{const e=document.createElement('i');document.body.append(e);const o={};for(const n of NAMES){e.style.color=`var(--${n})`;o[n]=getComputedStyle(e).color}e.remove();return o};
+const MARU="'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif",SANS="'Noto Sans JP','Hiragino Sans',sans-serif";
+const text=(c,s,x,y,size,color,al='left',w=400,f=SANS)=>{c.font=`${w} ${size}px ${f}`;c.fillStyle=color;c.textAlign=al;c.fillText(s,x,y)};
+const nice=v=>{const p=10**Math.floor(Math.log10(v||1));for(const k of[1,2,2.5,4,5,10])if(k*p>=v)return k*p};
+
+// ── グラフ（画面でも、保存する画像でも同じものを使う）
+function frame(c,b,lo,hi,d,T,f){const pl=f*2.4,pb=f*1.9,g={x:b.x+pl,y:b.y+f,w:b.w-pl-f*.6,h:b.h-pb-f};
+const Y=v=>g.y+g.h*(1-(v-lo)/(hi-lo)),step=(hi-lo)/4;
+const ticks=lo<0?[lo,0,hi]:[0,1,2,3,4].map(k=>k*step).filter(v=>Number.isInteger(v));
+for(const v of ticks){c.fillStyle=v?T.line:T.axis;c.fillRect(g.x,Y(v),g.w,Math.max(1,f/12));text(c,Math.abs(v),g.x-f*.5,Y(v)+f*.35,f,T.sub,'right')}
+const w=g.w/d.length,X=i=>g.x+w*(i+.5);
+d.forEach((r,i)=>{if(d.length<=12?(d.length-1-i)%3==0:r.m==1)text(c,d.length<=12?`${r.m}月`:`${r.y}年`,X(i),b.y+b.h-f*.3,f,T.sub,'center')});
+return{X,Y,w}}
+function line(c,b,d,T,f){const{X,Y}=frame(c,b,0,nice(Math.max(...d.map(r=>r.t))*1.08),d,T,f);
+const path=()=>d.forEach((r,i)=>c[i?'lineTo':'moveTo'](X(i),Y(r.t)));
+c.beginPath();path();c.lineTo(X(d.length-1),Y(0));c.lineTo(X(0),Y(0));c.fillStyle=T.area;c.fill();
+c.beginPath();path();c.strokeStyle=T.stroke;c.lineWidth=f/5;c.lineJoin=c.lineCap='round';c.stroke();
+const e=d.length-1;c.beginPath();c.arc(X(e),Y(d[e].t),f*.42,0,7);c.fillStyle=T.stroke;c.fill();c.strokeStyle=T.card;c.lineWidth=f/6;c.stroke();return X}
+function bars(c,b,d,T,f,up,down){const top=Math.max(...d.map(r=>up.reduce((s,k)=>s+r[k[0]],0))),lowest=down?Math.max(...d.map(r=>r[down[0]])):0;
+const hi=down?top:nice(top),{X,Y,w}=frame(c,b,down?-Math.max(2,lowest):0,hi,d,T,f),bw=Math.min(w-Math.max(1,w*.25),f*2);
+d.forEach((r,i)=>{let base=0;const live=up.filter(k=>r[k[0]]);
+live.forEach((k,j)=>{const y0=Y(base),y1=Y(base+=r[k[0]]),gap=j?Math.max(1,f/7):0;c.fillStyle=T[k[1]];c.beginPath();
+c.roundRect(X(i)-bw/2,y1,bw,y0-y1-gap,j==live.length-1?[Math.min(bw/3,f/3),Math.min(bw/3,f/3),0,0]:0);c.fill()});
+if(down&&r[down[0]]){c.fillStyle=T[down[1]];c.beginPath();c.roundRect(X(i)-bw/2,Y(0)+f/7,bw,Y(-r[down[0]])-Y(0)-f/7,[0,0,Math.min(bw/3,f/3),Math.min(bw/3,f/3)]);c.fill()}});return X}
+const COL=['c1','c2','c3','c4','c5'];
+const colored=a=>a.map(x=>({...x,c:x.etc?'c0':hue[x.n]||'c0'}));
+function donut(c,b,a,T,f){a=colored(a);const tot=a.reduce((s,x)=>s+x.v,0),tall=b.h>b.w*.7,rows=Math.ceil(a.length/2),lr=f*1.9,D=tall?b.h-rows*lr-f*1.4:Math.min(b.h,b.w*.46),R=D/2,cx=tall?b.x+b.w/2:b.x+R,cy=tall?b.y+R:b.y+b.h/2;let g=-Math.PI/2;
+for(const x of a){const e=g+x.v/tot*Math.PI*2;c.beginPath();c.arc(cx,cy,R,g,e);c.arc(cx,cy,R*.58,e,g,true);c.closePath();c.fillStyle=T[x.c];c.fill();c.strokeStyle=T.card;c.lineWidth=f/5;c.stroke();g=e}
+text(c,tot,cx,cy+f*.45,f*2,T.ink,'center',900,MARU);text(c,'名',cx,cy+f*1.7,f,T.sub,'center');
+const lh=Math.min(b.h/a.length,f*2.3),x0=b.x+D+f*1.3,y0=cy-lh*a.length/2;
+a.forEach((x,i)=>{const cw=(b.w-f*2)/2,xl=tall?b.x+(i%2)*(cw+f*2):x0,xr=tall?xl+cw:b.x+b.w,y=tall?b.y+D+f*1.4+lr*(Math.floor(i/2)+.7):y0+lh*(i+.5)+f*.38;c.fillStyle=T[x.c];c.beginPath();c.roundRect(xl,y-f*.85,f*.9,f*.9,f*.2);c.fill();
+text(c,x.n,xl+f*1.4,y,f,T.ink);text(c,Math.round(x.v/tot*100)+'%',xr,y,f*1.15,T.ink,'right',700)})}
+
+// ── カードの中身
+const gain=d=>N-(d[0].t-d[0].i+d[0].o);
+const sum=(d,k)=>d.reduce((s,r)=>s+r[k],0);
+const top=a=>{const s=a.reduce((p,x)=>p+x.v,0),b=[...a].filter(x=>x.n!=ABROAD).sort((x,y)=>y.v-x.v)[0];return b?`最も多いのは${b.n}（${Math.round(b.v/s*100)}%）`:'まだデータがありません'};
+const CH={
+member:{t:d=>`${st.period?`会員数は${N}名。`:''}${st.period?`この1年で${gain(d)>=0?'+':''}${gain(d)}名`:`${M[0].y}年${M[0].m}月の${M[0].t}名から${N}名に`}`,big:()=>[N,'名'],s:'会員数の推移（月末時点）',draw:line,tip:r=>`${r.t}名（${r.i-r.o>=0?'+':''}${r.i-r.o}）`,h:.42},
+event:{t:d=>`${span()}に${sum(d,'on')+sum(d,'re')}回のイベントを開催`,big:d=>[sum(d,'on')+sum(d,'re'),'回'],s:'月ごとのイベント実施数',key:[['オンライン','c1'],['リアル','c2']],draw:(c,b,d,T,f)=>bars(c,b,d,T,f,[['on','c1'],['re','c2']]),tip:r=>`オンライン ${r.on}回\nリアル ${r.re}回`,h:.6},
+flow:{t:d=>`${span()}の入会は${sum(d,'i')}名、退会は${sum(d,'o')}名`,big:d=>[sum(d,'i'),'名が入会'],s:'月ごとの入会と退会',key:[['入会','c1'],['退会','c2']],draw:(c,b,d,T,f)=>bars(c,b,d,T,f,[['i','c1']],['o','c2']),tip:r=>`入会 ${r.i}名\n退会 ${r.o}名`,h:.6},
+gen:{t:()=>top(GEN),s:'世代の構成',get pie(){return GEN},h:.56},
+reg:{t:()=>top(REG),s:'主な活動拠点の割合',get pie(){return REG},h:.56}};
+const esc=s=>String(s).replace(/[&<>"]/g,x=>`&#${x.charCodeAt(0)};`);
+const blank=id=>{const x=ALL[id]?.find(x=>x.n==BLANK);return x?.v?`（未記入の${x.v}名を除く）`:''};
+const key=k=>k?`<div class="key">${k.map(x=>`<span><i style="background:var(--${x[1]})"></i>${x[0]}</span>`).join('')}</div>`:'';
+const MAX=5;
+const topN=a=>{if(a.length<=MAX&&!a.some(x=>x.n==ABROAD))return a;const s=[...a].sort((x,y)=>y.v-x.v),k=s.filter(x=>x.n!=ABROAD).slice(0,MAX),r=s.filter(x=>!k.includes(x));if(!r.length)return k;return[...k,{n:'その他',v:r.reduce((p,x)=>p+x.v,0),etc:1}]};
+function table(id,d){const c=CH[id];if(c.pie)return`<tr><th>項目</th><th>人数</th><th>割合</th></tr>`+ALL[id].map(x=>`<tr><td>${esc(x.n)}</td><td>${x.v}名</td><td>${(x.v/ALL[id].reduce((p,q)=>p+q.v,0)*100).toFixed(1)}%</td></tr>`).join('');
+const cols={member:[['会員数',r=>r.t],['増減',r=>r.i-r.o],['変化率',r=>r.p||'—']],event:[['オンライン',r=>r.on],['リアル',r=>r.re],['合計',r=>r.on+r.re]],flow:[['入会',r=>r.i],['退会',r=>r.o]]}[id];
+return`<tr><th>月</th>${cols.map(k=>`<th>${k[0]}</th>`).join('')}</tr>`+[...d].reverse().map(r=>`<tr><td>${r.y}年${r.m}月</td>${cols.map(k=>`<td>${esc(k[1](r))}</td>`).join('')}</tr>`).join('')}
+function ops(){const d=data(),T=theme();
+$('ops').innerHTML=Object.entries(CH).map(([id,c])=>`<div class="card${id=='member'?' wide':''}"><h2>${c.t(d)}</h2><p>${c.s}${blank(id)}</p>${key(c.key)}<div class="plot"><canvas data-id="${id}" role="img" aria-label="${c.t(d)}。数字は下の表で見られます"${c.pie?'':' tabindex="0"'}></canvas></div><details><summary>数字を表で見る</summary><div class="scroll"><table>${table(id,d)}</table></div></details></div>`).join('');
+for(const cv of $('ops').querySelectorAll('canvas')){const c=CH[cv.dataset.id],w=cv.parentNode.clientWidth,h=Math.max(c.pie?200:210,Math.min(w*c.h,340)),r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';
+const x=cv.getContext('2d');x.scale(r,r);const b={x:0,y:0,w,h};if(c.pie){const m=Math.min(w,460);donut(x,{x:(w-m)/2,y:8,w:m,h:h-16},topN(c.pie),T,13);continue}
+const X=c.draw(x,b,d,T,13);let cur=d.length-1;
+const show=i=>{cur=Math.max(0,Math.min(d.length-1,i));let t=cv.parentNode.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';cv.after(t)}t.textContent=`${d[cur].y}年${d[cur].m}月\n${c.tip(d[cur])}`;t.style.left=Math.max(0,Math.min(w-t.offsetWidth,X(cur)-t.offsetWidth/2))+'px'};
+const hide=()=>cv.parentNode.querySelector('.tip')?.remove();
+const at=e=>{const px=e.clientX-cv.getBoundingClientRect().left;let n=0;d.forEach((_,i)=>{if(Math.abs(X(i)-px)<Math.abs(X(n)-px))n=i});show(n)};
+cv.onpointermove=cv.onpointerdown=at;cv.onpointerleave=e=>{if(e.pointerType=='mouse')hide()};cv.onfocus=()=>{if(cv.matches(':focus-visible'))show(cur)};cv.onblur=hide;
+cv.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();show(cur+k)}}}}
+
+// ── 発信用の画像。いつも明るい配色で作る
+function poster(id){const c=CH[id],d=data(),T=LIGHT,sq=st.shape=='sq',W=sq?1080:1600,H=sq?1080:900,p=64,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+x.fillStyle='#F8CA3F';x.fillRect(0,0,W,H);x.fillStyle=T.card;x.beginPath();x.roundRect(32,32,W-64,H-164,40);x.fill();
+let y=p+64;text(x,c.s.replace(/（.*/,''),p+16,y,44,T.ink,'left',900,MARU);
+if(c.big){const[n,u]=c.big(d);y+=132;text(x,n,p+16,y,132,T.ink,'left',900,MARU);const nw=x.measureText(n).width;text(x,u,p+30+nw,y,48,T.ink,'left',900,MARU);
+text(x,id=='member'?`${L.y}年${L.m}月時点`:`${d[0].y}年${d[0].m}月〜${L.y}年${L.m}月`,W-p-16,y,30,T.sub,'right');
+if(c.key){let k=W-p-16;for(const[n2,q]of[...c.key].reverse()){text(x,n2,k,p+62,30,T.ink,'right');k-=x.measureText(n2).width+40;x.fillStyle=T[q];x.beginPath();x.roundRect(k,p+36,28,28,6);x.fill();k-=28}}}
+const b={x:p+16,y:y+40,w:W-2*p-32,h:H-164-y-40};
+if(c.pie){const f=sq?34:40;b.y+=10;donut(x,b,colored(fold(id=='gen'?pubGen():c.pie,MAX)),T,f)}else c.draw(x,b,d,T,28);
+const im=$('qtan');if(im.complete&&im.naturalWidth){x.save();x.beginPath();x.arc(76,H-66,40,0,7);x.fillStyle='#fff';x.fill();x.clip();x.drawImage(im,36,H-106,80,80);x.restore()}
+text(x,'探究タウン',134,H-51,42,T.ink,'left',900,MARU);text(x,`${L.y}年${L.m}月時点${DEMO?'・見本の数字です':''}`,W-40,H-53,28,T.ink,'right',700);return cv.toDataURL('image/png')}
+function pub(){$('pub').innerHTML='<p class="lead">外に出してよい統計だけを並べています。「保存」を押すか、画像を長押しして保存してください。</p>'+Object.keys(CH).map(id=>`<figure><img alt="${CH[id].s}の画像" src="${poster(id)}"><figcaption>${CH[id].s}<button class="save" data-id="${id}">保存</button></figcaption></figure>`).join('')}
+
+// 保存: スマホは共有メニュー(「画像を保存」やSNSのアプリ)、使えないときはダウンロード
+$('pub').onclick=async e=>{const id=e.target.dataset?.id;if(!id)return;const src=e.target.closest('figure').querySelector('img').src,name=`tankyutown_${id}_${L.y}${String(L.m).padStart(2,'0')}.png`;
+const bin=atob(src.split(',')[1]),file=new File([Uint8Array.from(bin,c=>c.charCodeAt(0))],name,{type:'image/png'});
+if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name=='AbortError')return}}
+const a=document.createElement('a');a.href=src;a.download=name;a.click()};
+function render(){if(!L)return;for(const[g,k]of[['tabs','tab'],['period','period'],['shape','shape']])for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.v==String(st[k]));
+$('shape').hidden=st.tab!='pub';$('shape').style.display=st.tab=='pub'?'':'none';$('ops').hidden=st.tab!='ops';$('pub').hidden=st.tab!='pub';st.tab=='ops'?ops():pub()}
+for(const[g,k]of[['tabs','tab'],['period','period'],['shape','shape']])$(g).onclick=e=>{const v=e.target.dataset?.v;if(v===undefined)return;st[k]=k=='period'?+v:v;render()};
+function start(d){M=d.months;L=M[M.length-1];N=L.t;ALL={gen:d.gen,reg:d.reg};
+const known=a=>a.filter(x=>x.v&&x.n!=BLANK);GEN=known(d.gen);REG=known(d.reg).sort((x,y)=>y.v-x.v);
+hue={};d.gen.filter(x=>x.n!=BLANK).forEach((x,i)=>hue[x.n]=COL[i]);REG.filter(x=>x.n!=ABROAD).slice(0,5).forEach((x,i)=>hue[x.n]=COL[i]);hue['小・中学生']=hue['中学生'];
+$('asof').textContent=DEMO?'見本の画面です。数字はすべて架空です。':`${d.asof} 時点のデータ`;
+$('kpis').innerHTML=[['現在の会員数',N,'名'],['今月の入会',L.i,'名'],['イベント累計',sum(M,'on')+sum(M,'re'),'回']].map(([a,n,u])=>`<div><span>${a}</span><div class="num">${n}<small>${u}</small></div></div>`).join('');
+$('gate').hidden=true;$('app').hidden=false;render();fonts()}
+const stored=v=>{try{if(v===undefined)return localStorage.getItem(PASS_KEY);v?localStorage.setItem(PASS_KEY,v):localStorage.removeItem(PASS_KEY)}catch(e){}return null};
+const gate=m=>{$('app').hidden=true;$('gate').hidden=false;$('msg').textContent=m||'';$('gate').querySelector('button').disabled=false};
+async function load(pass){gate('読み込み中…');$('gate').querySelector('button').disabled=true;
+try{const res=await fetch(APPS_SCRIPT_URL+'?page=stats&pass='+encodeURIComponent(pass));if(!res.ok)throw new Error('通信に失敗しました（'+res.status+'）');const d=await res.json();
+if(d.error=='wrong_passphrase'){stored('');return gate('合言葉が違います。もう一度入れてください。')}
+if(d.error=='not_configured')throw new Error('合言葉がまだ設定されていません（GAS のスクリプト プロパティ STATS_PASSPHRASE）');
+if(d.error=='unknown_page')throw new Error('GAS の準備がまだです（新しいバージョンでのデプロイが必要です）');
+if(d.error)throw new Error('集計できませんでした：'+(d.message||d.error));
+stored(pass);start(d)}catch(e){gate(e.message)}}
+$('gate').onsubmit=e=>{e.preventDefault();const v=$('pass').value.trim();if(v)load(v)};
+function fonts(){const words=document.body.textContent.replace(/\s/g,'')+'0123456789%〜時点名回';
+Promise.all([document.fonts.load("900 40px 'Zen Maru Gothic'",words),document.fonts.load("400 16px 'Noto Sans JP'",words),document.fonts.load("700 16px 'Noto Sans JP'",words),$('qtan').decode()].map(p=>p.catch(()=>{}))).then(render)}
+if(DEMO)start(demo());else if(stored())load(stored());else gate();
+let lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth!=lastW){lastW=innerWidth;if(L&&st.tab=='ops')ops()}});
+const mo=new MutationObserver(()=>L&&st.tab=='ops'&&ops());mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>L&&st.tab=='ops'&&ops());
+}</script>
+</body></html>
