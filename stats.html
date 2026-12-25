@@ -59,7 +59,7 @@ footer{max-width:1072px;margin:auto;padding:8px 16px 48px;font-size:13px;color:v
 <div class="seg" id="period"><button data-v="12">この1年</button><button data-v="0">全期間</button></div>
 <div class="seg" id="shape"><button data-v="sq">正方形</button><button data-v="wide">横長</button></div></div>
 <main><section id="ops"></section><section id="pub" hidden></section></main>
-<footer>会員数・入退会・イベント数は「年表」シート、世代と活動拠点は「探究者DB」シートを集計して表示します。活動拠点は、複数書いている人も最初の1つで数えます。発信用では、5名未満の項目をほかの項目とまとめます。</footer></div>
+<footer>会員数・入退会・イベント数は「年表」シート、世代と活動拠点は「探究者DB」シートを集計して表示します。タウンニュースは「統計グラフ」「集計表」、参加人数は「TYT・BAR」「その他」シートの記録です。活動拠点は、複数書いている人も最初の1つで数えます。発信用では、5名未満の項目をほかの項目とまとめます。</footer></div>
 <script>{
 const $=i=>document.getElementById(i);
 // ── データ。合言葉が合うときだけ、GAS(tankyutown/Tankyutown の gas/stats.gs)が集計済みの数を返す
@@ -68,7 +68,12 @@ const PASS_KEY='statsPass',BLANK='未記入',ABROAD='海外・その他',DEMO=lo
 let M=[],L,N=0,GEN=[],REG=[],ALL={},hue={};
 const demo=()=>{const months=[];let t=0,s=7;const rnd=n=>(s=(s*1103515245+12345)%2147483648,Math.floor(s/2147483648*n));
 for(let y=2022,m=6;y<2027;m==12?(m=1,y++):m++){const i=t?1+rnd(5):11,o=t?Math.min(rnd(3),i):0,b=t;t+=i-o;months.push({y,m,i,o,t,p:b?((i-o)/b*100).toFixed(1)+'%':'',on:b?1+rnd(4):0,re:b?rnd(3):0})}
-const mk=a=>a.map(([n,v])=>({n,v}));return{asof:'2026/12/25 10:00',months,gen:mk([['小学生',3],['中学生',15],['高校生',40],['大学生・学生',38],['社会人・大人',55],[BLANK,4]]),reg:mk([['北海道',8],['東北',7],['関東',60],['中部',18],['近畿',28],['中国',6],['四国',3],['九州・沖縄',14],[ABROAD,6],[BLANK,5]])}};
+const mk=a=>a.map(([n,v])=>({n,v}));return{asof:'2026/12/25 10:00',months,gen:mk([['小学生',3],['中学生',15],['高校生',40],['大学生・学生',38],['社会人・大人',55],[BLANK,4]]),reg:mk([['北海道',8],['東北',7],['関東',60],['中部',18],['近畿',28],['中国',6],['四国',3],['九州・沖縄',14],[ABROAD,6],[BLANK,5]]),
+news:Array.from({length:500},(_,i)=>[new Date(Date.UTC(2026,11,20)-(499-i)*1.9*864e5).toISOString().slice(0,10),8+Math.floor(i/45)+rnd(8),60+Math.floor(i/8)]),
+reach:{months:months.slice(-31).map((r,i)=>({y:r.y,m:r.m,v:18+i+rnd(6)})),recent:{v:48,of:155,top:44}},
+keep:Array.from({length:37},(_,m)=>({m,n:150-m*3,k:Math.round((150-m*3)*(1-m*.012))})),
+joins:[[2022,0,0,0,0,9,15],[2023,1,3,2,4,18,12],[2024,2,2,6,16,14,5],[2025,2,6,28,20,14,2],[2026,3,5,30,26,9,1]].map(([y,...v])=>({y,v})),
+attend:months.slice(-24,-12).map(r=>({y:r.y,m:r.m,c:4,a:30+rnd(12),b:10+rnd(14)})),notes:[]}};
 // 5名未満は「その他」へ。「その他」も5名未満なら、次に少ない項目も入れる
 const fold=(a,max)=>{const s=[...a].sort((x,y)=>y.v-x.v);let k=s.filter(x=>x.v>=5&&x.n!=ABROAD).slice(0,max),r=s.filter(x=>!k.includes(x)),q=r.reduce((p,x)=>p+x.v,0);
 while(q&&q<5&&k.length>1)q+=k.pop().v;k=a.filter(x=>k.includes(x));return q?[...k,{n:'その他',v:q,etc:1}]:k};
@@ -85,24 +90,28 @@ const text=(c,s,x,y,size,color,al='left',w=400,f=SANS)=>{c.font=`${w} ${size}px 
 const nice=v=>{const p=10**Math.floor(Math.log10(v||1));for(const k of[1,2,2.5,4,5,10])if(k*p>=v)return k*p};
 
 // ── グラフ（画面でも、保存する画像でも同じものを使う）
-function frame(c,b,lo,hi,d,T,f){const pl=f*2.4,pb=f*1.9,g={x:b.x+pl,y:b.y+f,w:b.w-pl-f*.6,h:b.h-pb-f};
+function frame(c,b,lo,hi,d,T,f,lab){const pl=f*2.4,pb=f*1.9,g={x:b.x+pl,y:b.y+f,w:b.w-pl-f*.6,h:b.h-pb-f};
 const Y=v=>g.y+g.h*(1-(v-lo)/(hi-lo)),step=(hi-lo)/4;
 const ticks=lo<0?[lo,0,hi]:[0,1,2,3,4].map(k=>k*step).filter(v=>Number.isInteger(v));
 for(const v of ticks){c.fillStyle=v?T.line:T.axis;c.fillRect(g.x,Y(v),g.w,Math.max(1,f/12));text(c,Math.abs(v),g.x-f*.5,Y(v)+f*.35,f,T.sub,'right')}
 const w=g.w/d.length,X=i=>g.x+w*(i+.5);
-d.forEach((r,i)=>{if(d.length<=12?(d.length-1-i)%3==0:r.m==1)text(c,d.length<=12?`${r.m}月`:`${r.y}年`,X(i),b.y+b.h-f*.3,f,T.sub,'center')});
+d.forEach((r,i)=>{if(lab){const t=lab(r,i,d);if(t)text(c,t,Math.max(g.x+f,Math.min(X(i),g.x+g.w-f)),b.y+b.h-f*.3,f,T.sub,'center')}else if(d.length<=12?(d.length-1-i)%3==0:r.m==1)text(c,d.length<=12?`${r.m}月`:`${r.y}年`,X(i),b.y+b.h-f*.3,f,T.sub,'center')});
 return{X,Y,w}}
-function line(c,b,d,T,f){const{X,Y}=frame(c,b,0,nice(Math.max(...d.map(r=>r.t))*1.08),d,T,f);
+function line(c,b,d,T,f,hi,lab){const{X,Y}=frame(c,b,0,hi||nice(Math.max(...d.map(r=>r.t))*1.08),d,T,f,lab);
 const path=()=>d.forEach((r,i)=>c[i?'lineTo':'moveTo'](X(i),Y(r.t)));
 c.beginPath();path();c.lineTo(X(d.length-1),Y(0));c.lineTo(X(0),Y(0));c.fillStyle=T.area;c.fill();
 c.beginPath();path();c.strokeStyle=T.stroke;c.lineWidth=f/5;c.lineJoin=c.lineCap='round';c.stroke();
 const e=d.length-1;c.beginPath();c.arc(X(e),Y(d[e].t),f*.42,0,7);c.fillStyle=T.stroke;c.fill();c.strokeStyle=T.card;c.lineWidth=f/6;c.stroke();return X}
-function bars(c,b,d,T,f,up,down){const top=Math.max(...d.map(r=>up.reduce((s,k)=>s+r[k[0]],0))),lowest=down?Math.max(...d.map(r=>r[down[0]])):0;
-const hi=down?top:nice(top),{X,Y,w}=frame(c,b,down?-Math.max(2,lowest):0,hi,d,T,f),bw=Math.min(w-Math.max(1,w*.25),f*2);
+function bars(c,b,d,T,f,up,down,lab){const top=Math.max(...d.map(r=>up.reduce((s,k)=>s+r[k[0]],0))),lowest=down?Math.max(...d.map(r=>r[down[0]])):0;
+const hi=down?top:nice(top),{X,Y,w}=frame(c,b,down?-Math.max(2,lowest):0,hi,d,T,f,lab),bw=Math.min(w-Math.max(1,w*.25),f*2);
 d.forEach((r,i)=>{let base=0;const live=up.filter(k=>r[k[0]]);
 live.forEach((k,j)=>{const y0=Y(base),y1=Y(base+=r[k[0]]),gap=j?Math.max(1,f/7):0;c.fillStyle=T[k[1]];c.beginPath();
 c.roundRect(X(i)-bw/2,y1,bw,y0-y1-gap,j==live.length-1?[Math.min(bw/3,f/3),Math.min(bw/3,f/3),0,0]:0);c.fill()});
 if(down&&r[down[0]]){c.fillStyle=T[down[1]];c.beginPath();c.roundRect(X(i)-bw/2,Y(0)+f/7,bw,Y(-r[down[0]])-Y(0)-f/7,[0,0,Math.min(bw/3,f/3),Math.min(bw/3,f/3)]);c.fill()}});return X}
+// 投稿ごとの点と、前後5投稿の平均の線。k=点の値、a=平均
+function dots(c,b,d,T,f,k,a){const{X,Y}=frame(c,b,0,nice(Math.max(...d.map(r=>r[k]))),d,T,f,(r,i)=>{const p=d[i-1];if(p?p.m==r.m&&p.y==r.y:st.period)return'';return st.period?(r.m%3==0?`${r.m}月`:''):!p||p.y!=r.y?`${r.y}年`:''});
+c.globalAlpha=.45;c.fillStyle=T.c1;d.forEach((r,i)=>{c.beginPath();c.arc(X(i),Y(r[k]),d.length>400?1.4:2.2,0,7);c.fill()});c.globalAlpha=1;
+c.beginPath();d.forEach((r,i)=>c[i?'lineTo':'moveTo'](X(i),Y(r[a])));c.strokeStyle=T.stroke;c.lineWidth=2;c.lineJoin='round';c.stroke();return X}
 const COL=['c1','c2','c3','c4','c5'];
 const colored=a=>a.map(x=>({...x,c:x.etc?'c0':hue[x.n]||'c0'}));
 function donut(c,b,a,T,f){a=colored(a);const tot=a.reduce((s,x)=>s+x.v,0),tall=b.h>b.w*.7,rows=Math.ceil(a.length/2),lr=f*1.9,D=tall?b.h-rows*lr-f*1.4:Math.min(b.h,b.w*.46),R=D/2,cx=tall?b.x+b.w/2:b.x+R,cy=tall?b.y+R:b.y+b.h/2;let g=-Math.PI/2;
@@ -122,20 +131,42 @@ event:{t:d=>`${span()}に${sum(d,'on')+sum(d,'re')}回のイベントを開催`,
 flow:{t:d=>`${span()}の入会は${sum(d,'i')}名、退会は${sum(d,'o')}名`,big:d=>[sum(d,'i'),'名が入会'],s:'月ごとの入会と退会',key:[['入会','c1'],['退会','c2']],draw:(c,b,d,T,f)=>bars(c,b,d,T,f,[['i','c1']],['o','c2']),tip:r=>`入会 ${r.i}名\n退会 ${r.o}名`,h:.6},
 gen:{t:()=>top(GEN),s:'世代の構成',get pie(){return GEN},h:.56},
 reg:{t:()=>top(REG),s:'主な活動拠点の割合',get pie(){return REG},h:.56}};
+// ── 運営用だけの統計。GAS が古い・シートが読めないなどでデータが無いものは、出さない
+const PUB=Object.keys(CH);   // 発信用に出すのは、上の5つだけ（足すときは運営に確かめる）
+let X={};
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0,f1=v=>v.toFixed(1),day=r=>`${r.y}年${r.m}月${r.d}日`;
+const news=()=>{if(!st.period)return X.news;const e=X.news[X.news.length-1],from=(e.y-1)*1e4+e.m*100+e.d;return X.news.filter(r=>r.y*1e4+r.m*100+r.d>from)};
+const recent=()=>{const e=X.news[X.news.length-1];return X.news.filter(r=>(Date.UTC(e.y,e.m-1,e.d)-Date.UTC(r.y,r.m-1,r.d))/864e5<90)};
+const GENS=()=>ALL.gen.map((x,i)=>[x.n,x.n==BLANK?'c0':COL[i],'g'+i]);
+const OPS={
+newsN:{on:()=>X.news,data:news,t:d=>`リアクションは1投稿に平均${f1(avg(d.map(r=>r.c)))}人`,s:'タウンニュースのリアクション数（投稿ごと）',key:[['1投稿','c1'],['前後5投稿の平均','stroke']],draw:(c,b,d,T,f)=>dots(c,b,d,T,f,'c','ca'),head:day,tip:r=>`${r.c}人（平均 ${f1(r.ca)}人）`,cols:[['人数',r=>r.c],['前後の平均',r=>f1(r.ca)]],h:.6},
+newsR:{on:()=>X.news,data:news,t:d=>`リアクション率は平均${f1(avg(d.map(r=>r.p)))}%、最近90日は${f1(avg(recent().map(r=>r.p)))}%`,s:'リアクション数 ÷ その日の会員数（%）',key:[['1投稿','c1'],['前後5投稿の平均','stroke']],draw:(c,b,d,T,f)=>dots(c,b,d,T,f,'p','pa'),head:day,tip:r=>`${f1(r.p)}%（平均 ${f1(r.pa)}%）\n${r.c}人 / 会員${r.n}名`,cols:[['率',r=>f1(r.p)+'%'],['前後の平均',r=>f1(r.pa)+'%']],h:.6},
+reach:{on:()=>X.reach,data:()=>st.period?X.reach.months.slice(-st.period):X.reach.months,t:()=>{const q=X.reach.recent;return`最近90日に反応したのは${q.of}名中${q.v}名（${Math.round(q.v/q.of*100)}%）`},s:()=>`タウンニュースに1回でも反応した人数（月ごと）。最近90日の反応の${X.reach.recent.top}%は、多い順の10人によるものです`,draw:(c,b,d,T,f)=>bars(c,b,d,T,f,[['v','c1']]),tip:r=>`${r.v}人${r.p?`（会員の${r.p}%）`:''}`,cols:[['反応した人',r=>r.v+'人'],['会員に対する割合',r=>r.p?r.p+'%':'—']],h:.6},
+keep:{on:()=>X.keep,data:()=>X.keep,t:d=>{const p=m=>d.find(r=>r.m==m);return p(12)?`入会から1年後も${Math.round(p(12).t)}%が在籍${p(24)?`、2年後は${Math.round(p(24).t)}%`:''}`:'入会してからの継続率'},s:'入会からの月数ごとの在籍率（%）。休会も「続いていない」に数えます。長い月数ほど対象の人数は少なくなります',draw:(c,b,d,T,f)=>line(c,b,d,T,f,100,r=>r.m%12==0||r.m%6==0&&d.length<30?`${r.m}か月`:''),head:r=>`入会から${r.m}か月`,tip:r=>`${f1(r.t)}%（${r.n}名中${r.k}名）`,cols:[['在籍率',r=>f1(r.t)+'%'],['在籍',r=>r.k+'名'],['対象',r=>r.n+'名']],first:'入会から',h:.6},
+joins:{on:()=>X.joins,data:()=>X.joins,t:d=>{const e=d[d.length-1],i=GENS().map(g=>[g[0],e[g[2]]]).filter(g=>g[0]!=BLANK).sort((a,b)=>b[1]-a[1])[0];return`${e.y}年の入会で最も多いのは${i[0]}（${i[1]}名）`},s:'入会した年ごとの世代（退会した人も含む）。世代は入会時ではなく、今の世代タグです',get key(){return GENS()},draw:(c,b,d,T,f)=>bars(c,b,d,T,f,GENS().map(g=>[g[2],g[1]]),null,r=>`${r.y}年`),head:r=>`${r.y}年`,tip:r=>GENS().filter(g=>r[g[2]]).map(g=>`${g[0]} ${r[g[2]]}名`).join('\n'),get cols(){return GENS().map(g=>[g[0],r=>r[g[2]]])},first:'年',h:.6},
+attend:{on:()=>X.attend,data:()=>st.period?X.attend.slice(-st.period):X.attend,t:d=>`イベントの参加者は1回平均${f1(d.reduce((s,r)=>s+(r.a+r.b)*r.c,0)/sum(d,'c'))}人`,s:()=>{const e=X.attend[X.attend.length-1];return`参加人数の記録がある回だけの、月ごとの1回平均。最後の記録は${e.y}年${e.m}月です`},key:[['内部','c1'],['外部','c2']],draw:(c,b,d,T,f)=>bars(c,b,d,T,f,[['a','c1'],['b','c2']]),tip:r=>`1回平均 ${f1(r.a+r.b)}人\n内部 ${f1(r.a)}人・外部 ${f1(r.b)}人\n記録 ${r.c}回`,cols:[['1回平均',r=>f1(r.a+r.b)+'人'],['内部',r=>f1(r.a)],['外部',r=>f1(r.b)],['記録',r=>r.c+'回']],h:.6}};
+Object.assign(CH,OPS);
+// GAS から届いた数を、グラフで使う形にする
+function extra(d){const a=x=>Array.isArray(x)&&x.length?x:null,o={news:a(d.news),keep:a(d.keep),joins:a(d.joins),attend:a(d.attend),reach:a(d.reach?.months)&&d.reach.recent.of?d.reach:null};
+if(o.news){o.news=o.news.map(([t,c,n])=>{const[y,m,dd]=t.split('-').map(Number);return{y,m,d:dd,c,n,p:c/n*100}});o.news.forEach((r,i)=>{const w=o.news.slice(Math.max(0,i-2),i+3);r.ca=avg(w.map(q=>q.c));r.pa=avg(w.map(q=>q.p))})}
+if(o.reach)o.reach={...o.reach,months:o.reach.months.map(r=>{const t=M.find(q=>q.y==r.y&&q.m==r.m)?.t;return{...r,p:t?Math.round(r.v/t*100):0}})};
+if(o.keep)o.keep=o.keep.map(r=>({...r,t:r.k/r.n*100}));
+if(o.joins)o.joins=o.joins.map(r=>({y:r.y,...Object.fromEntries(r.v.map((v,i)=>['g'+i,v]))}));
+if(o.attend)o.attend=o.attend.map(r=>({...r,a:r.a/r.c,b:r.b/r.c}));return o}
 const esc=s=>String(s).replace(/[&<>"]/g,x=>`&#${x.charCodeAt(0)};`);
 const blank=id=>{const x=ALL[id]?.find(x=>x.n==BLANK);return x?.v?`（未記入の${x.v}名を除く）`:''};
 const key=k=>k?`<div class="key">${k.map(x=>`<span><i style="background:var(--${x[1]})"></i>${x[0]}</span>`).join('')}</div>`:'';
 const MAX=5;
 const topN=a=>{if(a.length<=MAX&&!a.some(x=>x.n==ABROAD))return a;const s=[...a].sort((x,y)=>y.v-x.v),k=s.filter(x=>x.n!=ABROAD).slice(0,MAX),r=s.filter(x=>!k.includes(x));if(!r.length)return k;return[...k,{n:'その他',v:r.reduce((p,x)=>p+x.v,0),etc:1}]};
 function table(id,d){const c=CH[id];if(c.pie)return`<tr><th>項目</th><th>人数</th><th>割合</th></tr>`+ALL[id].map(x=>`<tr><td>${esc(x.n)}</td><td>${x.v}名</td><td>${(x.v/ALL[id].reduce((p,q)=>p+q.v,0)*100).toFixed(1)}%</td></tr>`).join('');
-const cols={member:[['会員数',r=>r.t],['増減',r=>r.i-r.o],['変化率',r=>r.p||'—']],event:[['オンライン',r=>r.on],['リアル',r=>r.re],['合計',r=>r.on+r.re]],flow:[['入会',r=>r.i],['退会',r=>r.o]]}[id];
-return`<tr><th>月</th>${cols.map(k=>`<th>${k[0]}</th>`).join('')}</tr>`+[...d].reverse().map(r=>`<tr><td>${r.y}年${r.m}月</td>${cols.map(k=>`<td>${esc(k[1](r))}</td>`).join('')}</tr>`).join('')}
-function ops(){const d=data(),T=theme();
-$('ops').innerHTML=Object.entries(CH).map(([id,c])=>`<div class="card${id=='member'?' wide':''}"><h2>${c.t(d)}</h2><p>${c.s}${blank(id)}</p>${key(c.key)}<div class="plot"><canvas data-id="${id}" role="img" aria-label="${c.t(d)}。数字は下の表で見られます"${c.pie?'':' tabindex="0"'}></canvas></div><details><summary>数字を表で見る</summary><div class="scroll"><table>${table(id,d)}</table></div></details></div>`).join('');
-for(const cv of $('ops').querySelectorAll('canvas')){const c=CH[cv.dataset.id],w=cv.parentNode.clientWidth,h=Math.max(c.pie?200:210,Math.min(w*c.h,340)),r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';
+const cols=c.cols||{member:[['会員数',r=>r.t],['増減',r=>r.i-r.o],['変化率',r=>r.p?r.p.replace(/%?$/,'%'):'—']],event:[['オンライン',r=>r.on],['リアル',r=>r.re],['合計',r=>r.on+r.re]],flow:[['入会',r=>r.i],['退会',r=>r.o]]}[id];
+const head=c.head||(r=>`${r.y}年${r.m}月`);return`<tr><th>${c.first||(c.head?'日付':'月')}</th>${cols.map(k=>`<th>${k[0]}</th>`).join('')}</tr>`+(id=='keep'?d:[...d].reverse()).map(r=>`<tr><td>${head(r)}</td>${cols.map(k=>`<td>${esc(k[1](r))}</td>`).join('')}</tr>`).join('')}
+function ops(){const T=theme(),of=c=>c.data?c.data():data(),text=v=>esc(typeof v=='function'?v():v);
+$('ops').innerHTML=Object.entries(CH).filter(([,c])=>!c.on||c.on()).map(([id,c])=>{const d=of(c);return`<div class="card${id=='member'?' wide':''}"><h2>${c.t(d)}</h2><p>${text(c.s)}${blank(id)}</p>${key(c.key)}<div class="plot"><canvas data-id="${id}" role="img" aria-label="${c.t(d)}。数字は下の表で見られます"${c.pie?'':' tabindex="0"'}></canvas></div><details><summary>数字を表で見る</summary><div class="scroll"><table>${table(id,d)}</table></div></details></div>`}).join('')+(X.notes?.length?`<p class="lead">読めなかった統計があります。${X.notes.map(esc).join('／')}</p>`:'');
+for(const cv of $('ops').querySelectorAll('canvas')){const c=CH[cv.dataset.id],d=of(c),w=cv.parentNode.clientWidth,h=Math.max(c.pie?200:210,Math.min(w*c.h,340)),r=devicePixelRatio||1;if(w<60)continue;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';
 const x=cv.getContext('2d');x.scale(r,r);const b={x:0,y:0,w,h};if(c.pie){const m=Math.min(w,460);donut(x,{x:(w-m)/2,y:8,w:m,h:h-16},topN(c.pie),T,13);continue}
 const X=c.draw(x,b,d,T,13);let cur=d.length-1;
-const show=i=>{cur=Math.max(0,Math.min(d.length-1,i));let t=cv.parentNode.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';cv.after(t)}t.textContent=`${d[cur].y}年${d[cur].m}月\n${c.tip(d[cur])}`;t.style.left=Math.max(0,Math.min(w-t.offsetWidth,X(cur)-t.offsetWidth/2))+'px'};
+const show=i=>{cur=Math.max(0,Math.min(d.length-1,i));let t=cv.parentNode.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';cv.after(t)}t.textContent=`${c.head?c.head(d[cur]):`${d[cur].y}年${d[cur].m}月`}\n${c.tip(d[cur])}`;t.style.left=Math.max(0,Math.min(w-t.offsetWidth,X(cur)-t.offsetWidth/2))+'px'};
 const hide=()=>cv.parentNode.querySelector('.tip')?.remove();
 const at=e=>{const px=e.clientX-cv.getBoundingClientRect().left;let n=0;d.forEach((_,i)=>{if(Math.abs(X(i)-px)<Math.abs(X(n)-px))n=i});show(n)};
 cv.onpointermove=cv.onpointerdown=at;cv.onpointerleave=e=>{if(e.pointerType=='mouse')hide()};cv.onfocus=()=>{if(cv.matches(':focus-visible'))show(cur)};cv.onblur=hide;
@@ -152,7 +183,7 @@ const b={x:p+16,y:y+40,w:W-2*p-32,h:H-164-y-40};
 if(c.pie){const f=sq?34:40;b.y+=10;donut(x,b,colored(fold(id=='gen'?pubGen():c.pie,MAX)),T,f)}else c.draw(x,b,d,T,28);
 const im=$('qtan');if(im.complete&&im.naturalWidth){x.save();x.beginPath();x.arc(76,H-66,40,0,7);x.fillStyle='#fff';x.fill();x.clip();x.drawImage(im,36,H-106,80,80);x.restore()}
 text(x,'探究タウン',134,H-51,42,T.ink,'left',900,MARU);text(x,`${L.y}年${L.m}月時点${DEMO?'・見本の数字です':''}`,W-40,H-53,28,T.ink,'right',700);return cv.toDataURL('image/png')}
-function pub(){$('pub').innerHTML='<p class="lead">外に出してよい統計だけを並べています。「保存」を押すか、画像を長押しして保存してください。</p>'+Object.keys(CH).map(id=>`<figure><img alt="${CH[id].s}の画像" src="${poster(id)}"><figcaption>${CH[id].s}<button class="save" data-id="${id}">保存</button></figcaption></figure>`).join('')}
+function pub(){$('pub').innerHTML='<p class="lead">外に出してよい統計だけを並べています。「保存」を押すか、画像を長押しして保存してください。</p>'+PUB.map(id=>`<figure><img alt="${CH[id].s}の画像" src="${poster(id)}"><figcaption>${CH[id].s}<button class="save" data-id="${id}">保存</button></figcaption></figure>`).join('')}
 
 // 保存: スマホは共有メニュー(「画像を保存」やSNSのアプリ)、使えないときはダウンロード
 $('pub').onclick=async e=>{const id=e.target.dataset?.id;if(!id)return;const src=e.target.closest('figure').querySelector('img').src,name=`tankyutown_${id}_${L.y}${String(L.m).padStart(2,'0')}.png`;
@@ -162,7 +193,7 @@ const a=document.createElement('a');a.href=src;a.download=name;a.click()};
 function render(){if(!L)return;for(const[g,k]of[['tabs','tab'],['period','period'],['shape','shape']])for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.v==String(st[k]));
 $('shape').hidden=st.tab!='pub';$('shape').style.display=st.tab=='pub'?'':'none';$('ops').hidden=st.tab!='ops';$('pub').hidden=st.tab!='pub';st.tab=='ops'?ops():pub()}
 for(const[g,k]of[['tabs','tab'],['period','period'],['shape','shape']])$(g).onclick=e=>{const v=e.target.dataset?.v;if(v===undefined)return;st[k]=k=='period'?+v:v;render()};
-function start(d){M=d.months;L=M[M.length-1];N=L.t;ALL={gen:d.gen,reg:d.reg};
+function start(d){M=d.months;L=M[M.length-1];N=L.t;ALL={gen:d.gen,reg:d.reg};X={...extra(d),notes:d.notes};
 const known=a=>a.filter(x=>x.v&&x.n!=BLANK);GEN=known(d.gen);REG=known(d.reg).sort((x,y)=>y.v-x.v);
 hue={};d.gen.filter(x=>x.n!=BLANK).forEach((x,i)=>hue[x.n]=COL[i]);REG.filter(x=>x.n!=ABROAD).slice(0,5).forEach((x,i)=>hue[x.n]=COL[i]);hue['小・中学生']=hue['中学生'];
 $('asof').textContent=DEMO?'見本の画面です。数字はすべて架空です。':`${d.asof} 時点のデータ`;
