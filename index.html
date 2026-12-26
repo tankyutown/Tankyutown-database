@@ -1725,7 +1725,8 @@ function switchTab(tab) {
   localStorage.setItem("activeTab", tab);
 
   // マップタブが表示された時点で、まだ中心合わせができていなければ実施する
-  if (tab === "map" && !mapInitialized) {
+  // （合言葉の画面の裏に隠れているあいだは大きさが0なので、しない。一覧を出したときに合わせる）
+  if (tab === "map" && !mapInitialized && document.getElementById("mapWrap").offsetWidth > 0) {
     fitToCluster();
     mapInitialized = true;
   }
