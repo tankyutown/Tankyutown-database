@@ -631,23 +631,17 @@ body {
 /* ---- Loading / Empty ---- */
 .state-msg { text-align: center; color: var(--text-muted); font-size: 14px; padding: 3rem 0; }
 
-/* ---- テーマ切り替えボタン ---- */
-.theme-toggle {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text-muted);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  transition: background 0.15s, color 0.15s;
-  flex-shrink: 0;
-}
-.theme-toggle:hover { background: var(--accent-light); color: var(--accent); }
+/* ---- 右上のメニュー（三本線） ---- */
+.menu { position: relative; flex-shrink: 0; }
+.menu-btn { width: 40px; height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 50%; cursor: pointer; }
+.menu-btn span { width: 16px; height: 2px; border-radius: 2px; background: var(--text); }
+.menu-btn:hover, .menu-btn[aria-expanded="true"] { background: var(--accent-light); }
+.menu-list { position: absolute; top: calc(100% + 6px); right: 0; min-width: 200px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+.menu-item { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 12px; font: inherit; font-size: 14px; text-align: left; text-decoration: none; color: var(--text); background: none; border: none; border-radius: 10px; cursor: pointer; }
+.menu-item:hover { background: var(--accent-light); }
+.menu-btn:focus-visible, .menu-item:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+.menu-sep { margin: 6px 8px; border: none; border-top: 1px solid var(--border); }
+.menu-staff { color: var(--text-muted); }
 
 /* ---- Responsive ---- */
 @media (max-width: 600px) {
@@ -754,7 +748,6 @@ body { line-height: 1.75; letter-spacing: .02em; }
 .ooo-panel { background: var(--band); border: none; border-radius: var(--radius); }
 .ooo-panel label { font-family: var(--font-display); color: var(--accent); letter-spacing: .06em; }
 .ooo-btns button, .ooo-btns a { border-color: var(--border); color: var(--text); }
-.theme-toggle { border-color: var(--border); background: var(--surface); border-radius: var(--radius-pill); }
 
 /* スマホのカード：横に2人ずつ。1人のカードの中は、左にアイコン、右に探究ネーム・本名・世代タグ（探究タグは省く） */
 @media (max-width: 600px) {
@@ -807,8 +800,16 @@ body { line-height: 1.75; letter-spacing: .02em; }
   </div>
   <div style="display:flex;align-items:center;gap:10px;">
     <span class="header-count" id="headerCount">読み込み中…</span>
-    <button class="theme-toggle" id="refreshBtn" onclick="clearCacheAndReload()" title="データを最新に更新">🔄</button>
-    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="ライト/ダーク切り替え">🌙</button>
+    <div class="menu" id="menu">
+      <button type="button" class="menu-btn" id="menuBtn" onclick="toggleMenu()" aria-label="メニュー" aria-expanded="false" aria-controls="menuList"><span></span><span></span><span></span></button>
+      <div class="menu-list" id="menuList" hidden>
+        <button type="button" class="menu-item" id="refreshBtn" onclick="toggleMenu(false);clearCacheAndReload()"><span aria-hidden="true">🔄</span>最新の情報に更新</button>
+        <button type="button" class="menu-item" id="themeToggle" onclick="toggleMenu(false);toggleTheme()"><span aria-hidden="true">🌙</span>暗い画面にする</button>
+        <hr class="menu-sep">
+        <!-- 運営用のページ。ここからは開くだけ。合言葉（探究者DBとは別）の確認は、開いた先と GAS が行う -->
+        <a class="menu-item menu-staff" id="staffLink" href="stats.html"><span aria-hidden="true">🔒</span>運営用</a>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -2253,9 +2254,18 @@ window.addEventListener("popstate", () => {
   if (!st.qr) document.getElementById("showView").classList.remove("show");
   if (!st.popup) document.getElementById("overlay").classList.remove("show");
 });
+// ---- 右上のメニュー（三本線） ----
+function toggleMenu(open = document.getElementById("menuList").hidden) {
+  document.getElementById("menuList").hidden = !open;
+  document.getElementById("menuBtn").setAttribute("aria-expanded", String(open));
+}
+// メニューの外を押したら閉じる
+document.addEventListener("click", e => { if (!document.getElementById("menu").contains(e.target)) toggleMenu(false); });
+
 // Esc キーでも閉じる
 document.addEventListener("keydown", e => { 
   if (e.key !== "Escape") return;
+  if (!document.getElementById("menuList").hidden) { toggleMenu(false); document.getElementById("menuBtn").focus(); return; }
   if (document.getElementById("showView").classList.contains("show")) closeShowView(); // 手前の画面から1つずつ閉じる
   else closePopup();
 });
@@ -2276,9 +2286,14 @@ function clearCacheAndReload() {
 function getSystemTheme() {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
+// メニューには、押すとどうなるかを書く
+function updateThemeLabel(theme) {
+  const dark = theme === "dark";
+  document.getElementById("themeToggle").innerHTML = `<span aria-hidden="true">${dark ? "☀️" : "🌙"}</span>${dark ? "明るい画面にする" : "暗い画面にする"}`;
+}
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
-  document.getElementById("themeToggle").textContent = theme === "dark" ? "☀️" : "🌙";
+  updateThemeLabel(theme);
   localStorage.setItem("theme", theme);
 }
 function toggleTheme() {
@@ -2293,11 +2308,7 @@ function toggleTheme() {
   if (savedTheme) {
     applyTheme(savedTheme);
   } else {
-    const icon = getSystemTheme() === "dark" ? "☀️" : "🌙";
-    document.addEventListener("DOMContentLoaded", () => {
-      const btn = document.getElementById("themeToggle");
-      if (btn) btn.textContent = icon;
-    });
+    updateThemeLabel(getSystemTheme());
   }
   // カード／マップと並び順は、その端末で最後に使ったものにする。初めての端末では、カード表示・入会順（新しい順）
   const savedTab = localStorage.getItem("activeTab");

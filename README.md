@@ -6,7 +6,7 @@
 |---|---|
 | `index.html` | Webページ本体。冒頭の `APPS_SCRIPT_URL` の GAS からデータを読み込んで表示する |
 | `group.html` | 運営用の「グループ分け／ランダム1on1」ツール（https://tankyutown.github.io/Tankyutown-database/group.html ）。メンバー向けのページからはリンクしない |
-| `stats.html` | 運営用の統計サイト（https://tankyutown.github.io/Tankyutown-database/stats.html ）。メンバー向けのページからはリンクしない |
+| `stats.html` | 運営用の統計サイト（https://tankyutown.github.io/Tankyutown-database/stats.html ）。`index.html` の右上のメニュー（三本線）の「運営用」から開ける |
 | `gas/member_directory.gs` | データを渡す GAS（Apps Script のファイル `member_directory`）の**控え**。変えたら Apps Script に貼り替える |
 | `tests/member_directory.test.js` | GAS の処理の確認（`node tests/member_directory.test.js`） |
 | `vendor/qrcode.js` | QRコードを作る部品（qrcode-generator 2.0.4、MITライセンス）。もらったまま置いているので、書き換えない |
@@ -40,6 +40,7 @@
 - **タグの絞り込み** … 検索欄の下の「タグで絞り込む」。開いたときはいつも閉じていて、押すと「活動地域タグ」「世代タグ」「探究タグ」が出る（名前はシートの見出しと同じ）。選んでいるタグをもう一度押すと外れ、何も選んでいなければ全員を表示する。選んでいるタグは、閉じていても見出しに出る。
 - **活動地域タグ** … 探究者DBの同じ名前の列（例：🗼東京、🌆関東）をそのまま使う（Discordのメンバールームのタグと同じ列）。「、」で区切り、絵文字は省略してもよい。「なし」の人はどの地域にも入らない。並び順と絵文字は `index.html` の `REGION_TAGS`（tankyutown/Tankyutown の `member_room/member_room_tags.py` の `TAGS` と同じ）。都道府県は、検索欄に入れて探す（「主な活動地域」列を見る）。
 - **開いたときの表示** … 初めての端末では、カード表示・入会順（新しい順）。次からは、その端末で最後に使ったカード／マップと並び順で開く。検索とタグの絞り込みは覚えない。
+- **右上のメニュー（三本線）** … 最新の情報に更新・明るい／暗い画面の切り替え・運営用（`stats.html` を開く）。運営用のデータを守っているのは、リンクを隠すことではなく、統計サイトの別の合言葉（`STATS_PASSPHRASE`。GAS が確認する）。`index.html` に運営用の合言葉やデータを書かない。
 - **マップの操作** … スマホでは、指1本で移動、指2本で拡大・縮小（マップの中だけ。ブラウザの拡大は `touch-action: none` と `preventDefault` で止めている）。
 - **新メンバーの🔰** … 探究者DBの「新メンバータグ」列（Discordのツールが、入会から3か月のあいだ毎朝記入する）が空でない人のアイコンの左上に付ける。「新メンバー」という言葉は出さない。
 - **並び替え** … 入会順は「会員番号」、探究ネーム順は「読み仮名」（空なら探究ネーム）で並べる。この2列は並び替えにだけ使い、画面には出さない。誕生日順では、空欄や読めない書き方の人は、どちらの向きでも末尾に出す。

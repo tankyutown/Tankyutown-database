@@ -161,4 +161,9 @@ console.log('gas member_directory: OK', keys.length, 'columns');
     assert.ok(!ng.busy);
   }
   console.log('index.html: passphrase screen OK');
+
+  // 運営用へは、リンクで開くだけ。メンバーの合言葉を渡したり、統計のデータを読んだりしない
+  assert.ok(/<a [^>]*id="staffLink" href="stats\.html">/.test(html));
+  assert.ok(!html.includes('page=stats'));
+  console.log('index.html: staff link OK');
 })().catch((e) => { console.error(e); process.exit(1); });
