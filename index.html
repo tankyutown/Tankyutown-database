@@ -65,6 +65,8 @@ if (!localStorage.getItem("memberDirectoryPass")) document.documentElement.class
   --on-yellow: #3D3420;    /* イエローの上の文字色 */
   --blue: #306AA7;         /* 探究タグの文字色：ブルー（LP のラベルと同じ） */
   --blue-soft: #EEF5FB;    /* 探究タグの背景：ライトブルー */
+  --green-soft: #E6F3E6;   /* 活動地域タグの背景：緑 */
+  --green: #2F6B3A;
   --brown-soft: #FBECDD;   /* 1on1のボタンの背景：ブラウンの薄い版 */
   --brown-line: #E3B78E;   /* 1on1のボタンの枠線 */
   --brown-text: #8F4A0E;   /* 1on1のボタンの文字色 */
@@ -100,6 +102,8 @@ if (!localStorage.getItem("memberDirectoryPass")) document.documentElement.class
     --on-yellow: #2A2200;
     --blue: #8DB8E0;
     --blue-soft: #1F2A36;
+    --green-soft: #1F3A26;
+    --green: #A5D6A7;
     --brown-soft: #38271A;
     --brown-line: #6E4A2C;
     --brown-text: #EDB98A;
@@ -126,6 +130,8 @@ if (!localStorage.getItem("memberDirectoryPass")) document.documentElement.class
   --on-yellow: #2A2200;
   --blue: #8DB8E0;
   --blue-soft: #1F2A36;
+  --green-soft: #1F3A26;
+  --green: #A5D6A7;
   --brown-soft: #38271A;
   --brown-line: #6E4A2C;
   --brown-text: #EDB98A;
@@ -151,6 +157,8 @@ if (!localStorage.getItem("memberDirectoryPass")) document.documentElement.class
   --on-yellow: #3D3420;    /* イエローの上の文字色 */
   --blue: #306AA7;         /* 探究タグの文字色：ブルー（LP のラベルと同じ） */
   --blue-soft: #EEF5FB;    /* 探究タグの背景：ライトブルー */
+  --green-soft: #E6F3E6;   /* 活動地域タグの背景：緑 */
+  --green: #2F6B3A;
   --brown-soft: #FBECDD;   /* 1on1のボタンの背景：ブラウンの薄い版 */
   --brown-line: #E3B78E;   /* 1on1のボタンの枠線 */
   --brown-text: #8F4A0E;   /* 1on1のボタンの文字色 */
@@ -371,12 +379,11 @@ body {
 .card-name { font-size: 13px; font-weight: 500; color: var(--text); text-align: center; }
 .card-tanq { font-size: 11px; color: var(--text-muted); text-align: center; }
 /* 世代タグ（探究者DBの「世代タグ」列。例：🏫高校生） */
-.card-gen, .popup-gen {
+.card-gen {
   display: inline-block; font-size: 10px; line-height: 1.6; padding: 0 8px;
   border-radius: var(--radius-pill); border: 1px solid var(--border-strong);
   background: var(--accent-light); color: var(--tag-text); white-space: nowrap;
 }
-.popup-gen { font-size: 11px; margin-top: 4px; }
 .card-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .mini-tag {
   font-size: 10px;
@@ -752,8 +759,12 @@ body { line-height: 1.75; letter-spacing: .02em; }
   box-shadow: 0 16px 32px rgba(119, 91, 38, .14); }
 .avatar { border-color: var(--yellow); }
 .card-name, .popup-name, .map-node-name { font-family: var(--font-display); font-weight: 700; letter-spacing: .05em; }
-.card-gen, .popup-gen { background: var(--accent-light); border-color: transparent; color: var(--tag-text); }
+.card-gen { background: var(--accent-light); border-color: transparent; color: var(--tag-text); }
 .mini-tag, .popup-tag, .map-node-tag { background: var(--blue-soft); color: var(--blue); }
+/* 詳細のタグの色：世代は黄、活動地域は緑、探究は青 */
+.popup-tag.tag-gen { background: var(--accent-light); color: var(--tag-text); }
+.popup-tag.tag-region { background: var(--green-soft); color: var(--green); }
+.popup-tags:empty { display: none; }
 .popup { border: none; border-top: 6px solid var(--yellow); border-radius: 24px; box-shadow: 0 24px 60px rgba(60, 45, 15, .22); }
 .popup-name { font-size: 18px; }
 .popup-label { font-family: var(--font-display); color: var(--accent); letter-spacing: .09em; font-size: 11px; }
@@ -907,9 +918,9 @@ body { line-height: 1.75; letter-spacing: .02em; }
       <div>
         <div class="popup-name" id="pName"></div>
         <div class="popup-tanq" id="pTanq"></div>
-        <div class="popup-gen" id="pGen"></div>
       </div>
     </div>
+    <div class="popup-tags" id="pTags"></div>
     <div class="popup-room" id="pRoom"></div>
     <div class="ooo-panel" id="oooPanel"></div>
     <div class="popup-section"><div class="popup-label">入会日</div><div class="popup-value" id="pJoined"></div></div>
@@ -918,7 +929,6 @@ body { line-height: 1.75; letter-spacing: .02em; }
     <div class="popup-section"><div class="popup-label">趣味・好きなこと</div><div class="popup-value" id="pHobby"></div></div>
     <div class="popup-section"><div class="popup-label">探究したいこと</div><div class="popup-value" id="pTankyuu"></div></div>
     <div class="popup-section"><div class="popup-label">皆へ一言</div><div class="popup-value" id="pMsg"></div></div>
-    <div class="popup-section"><div class="popup-label">探究タグ</div><div class="popup-tags" id="pInterestTags"></div></div>
     <div class="popup-section"><div class="popup-label">SNS</div><div class="popup-sns" id="pSns"></div></div>
     <div id="pInterviewSection"></div>
   </div>
@@ -946,7 +956,7 @@ const FIELD_MAP = {
   "名前":     "name",
   "探究ネーム": "tanq",
   "主な活動地域": "loc",
-  "活動地域タグ": "regions", // 例：🗼東京、🌆関東（絞り込みに使う）
+  "活動地域タグ": "regions", // 例：🗼東京、🌆関東（絞り込みと詳細に使う）
   "誕生日":   "birthday",
   "MBTI":     "mbti",
   "SNSリンク": "sns",
@@ -1893,6 +1903,11 @@ function convertToPng(blob) {
   });
 }
 
+// 詳細の名前の下に、その人に付いているタグを全部並べる（世代 → 活動地域 → 探究）。無ければ空のまま（すき間も出ない）
+function renderPopupTags(m) {
+  const pills = (tags, kind) => tags.map(t => `<span class="popup-tag ${kind}">${escapeHtml(t)}</span>`).join("");
+  document.getElementById("pTags").innerHTML = pills(m.genTags, "tag-gen") + pills(m.regionTags, "tag-region") + pills(m.tags, "tag-interest");
+}
 function openPopup(m) {
   // 画像コピーボタンの状態をリセット
   currentMemberPhoto = m.photo || "";
@@ -1907,10 +1922,7 @@ function openPopup(m) {
   pAvatar.appendChild(makeAvatar(m, "popup-avatar"));
   document.getElementById("pName").textContent = m.tanq;
   document.getElementById("pTanq").textContent = "本名：" + m.name;
-  const pGen = document.getElementById("pGen");
-  pGen.textContent = m.gen;
-  pGen.style.display = m.gen ? "" : "none";
-  document.getElementById("pInterestTags").innerHTML = m.tags.map(t=>`<span class="popup-tag">${escapeHtml(t)}</span>`).join("");
+  renderPopupTags(m);
   document.getElementById("pJoined").textContent = formatDate(m.joined);
   document.getElementById("pBasic").textContent = [m.loc, formatBirthday(m.birthday), m.mbti].filter(Boolean).join("　/　");
   document.getElementById("pWork").textContent = m.work;

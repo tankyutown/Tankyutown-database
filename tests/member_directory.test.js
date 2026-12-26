@@ -167,6 +167,18 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   assert.ok(!html.includes('page=stats'));
   console.log('index.html: staff link OK');
 
+  // 詳細：その人のタグを全部、世代 → 活動地域 → 探究の順に出す。タグの文字は escapeHtml を通す
+  {
+    const box = {};
+    const code = html.slice(html.indexOf('function renderPopupTags(m) {'), html.indexOf('function openPopup(m) {'));
+    const draw = new Function('document', 'escapeHtml', code + '; return renderPopupTags;')({ getElementById: () => box }, (t) => t.replace(/</g, '&lt;'));
+    draw({ genTags: ['🏫高校生'], regionTags: ['🗼東京', '🌆関東'], tags: ['宇宙', '<b>写真'] });
+    assert.deepStrictEqual([...box.innerHTML.matchAll(/>([^<]+)<\/span>/g)].map(x => x[1]), ['🏫高校生', '🗼東京', '🌆関東', '宇宙', '&lt;b>写真']);
+    draw({ genTags: [], regionTags: [], tags: [] });
+    assert.strictEqual(box.innerHTML, '');
+    console.log('index.html: popup tags OK');
+  }
+
   // 運営用の合言葉の画面には、何のページか書かない（統計の見出しは、合言葉が合うまで隠しておく）
   const stats = fs.readFileSync(__dirname + '/../staff.html', 'utf8');
   assert.ok(stats.includes('<title>運営用</title>'));
