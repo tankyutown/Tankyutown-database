@@ -21,8 +21,8 @@
 })();
 </script>
 <meta name="apple-mobile-web-app-title" content="探究者DB">
-<!-- 文字：探究横丁のLP（tankyuuyokochou.com/lp/）と同じ。見出しは Zen Maru Gothic、本文は Noto Sans JP -->
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<!-- 文字：見出しも本文も、丸い文字の Zen Maru Gothic -->
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 
 <script>
 /* ============================================================
@@ -73,10 +73,10 @@ if (!localStorage.getItem("memberDirectoryPass")) document.documentElement.class
   --error: #B3261E;        /* 入力の間違いの文字色 */
   --band: #FFF8DC;         /* 帯の背景：ライトイエロー（LP の帯と同じ） */
   --shadow: 0 10px 26px rgba(119, 91, 38, .10);
-  --font-main: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+  --font-main: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
   --font-display: 'Zen Maru Gothic', 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif;
-  --radius: 18px;
-  --radius-sm: 10px;
+  --radius: 26px;
+  --radius-sm: 16px;
   --radius-pill: 999px;
 }
 
@@ -717,10 +717,10 @@ html.locked .pass-gate { display: flex; min-height: 100vh; min-height: 100dvh; p
    探究横丁の LP（tankyuuyokochou.com/lp/）に合わせた見た目
    ・見出しは丸ゴシック（Zen Maru Gothic）で字間を広めに
    ・ボタンはイエローの丸いボタン（文字は濃い色）
-   ・カードは白地に、上だけイエローの線と、やわらかい影
+   ・カードは白地に、やわらかい影
    ・探究タグはライトブルーのラベル
    ============================================================ */
-body { line-height: 1.75; letter-spacing: .02em; }
+body { line-height: 1.75; letter-spacing: .02em; font-weight: 500; }
 .header { background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border); height: 64px; }
 .header-title { font-family: var(--font-display); color: var(--text); letter-spacing: .1em; font-weight: 700; }
@@ -799,6 +799,36 @@ body { line-height: 1.75; letter-spacing: .02em; }
   .member-card .avatar { width: 38px; height: 38px; font-size: 12px; }
   .card-gen { font-size: 10px; padding: 0 4px; }
 }
+
+/* ============================================================
+   まるく、やわらかい雰囲気にするための上書き
+   ・変えるのは、色・角の丸み・影だけ。部品の大きさ・余白・並び方は変えない
+   ・線をなくしたところは、その太さを余白に足して、大きさをそろえている
+   ・色は上の変数を使う（ダークモードでも合うように）
+   ============================================================ */
+body { background: linear-gradient(var(--accent-light), var(--bg) 340px) no-repeat var(--bg); }
+.search-input, .sort-btn, .tab-bar { box-shadow: 0 4px 14px rgba(119,91,38,.08); }
+.tag-filter { border-radius: 22px; box-shadow: 0 4px 14px rgba(119,91,38,.06); }
+.tag-filter summary:focus-visible { border-radius: 22px; }
+.filter-label::before { height: 12px; border-radius: 0; background: radial-gradient(circle at 5px 5px, var(--yellow) 4.5px, transparent 5px), radial-gradient(circle at 14px 9px, color-mix(in srgb, var(--blue) 40%, var(--surface)) 2.5px, transparent 3px); }
+/* 上の黄色い線をなくす。線の太さの分は余白に足して、カードの大きさを変えない */
+.member-card { border-top: 1px solid var(--border); padding-top: calc(1.25rem + 3px); }
+.member-card:hover { border-color: var(--yellow); }
+.avatar { border-color: color-mix(in srgb, var(--yellow) 55%, var(--surface)); }
+.popup { border-top: 0; padding-top: calc(1.5rem + 6px); border-radius: 30px; }
+.act-btn { border-radius: 20px; border-color: transparent; }
+.sort-dropdown, .menu-list { border-radius: 20px; border-color: var(--border); box-shadow: 0 10px 26px rgba(119,91,38,.16); }
+.menu-item { border-radius: 14px; }
+.zoom-btn { border-radius: 50%; border-color: var(--border); }
+.overlay { background: rgba(74,58,24,.38); }
+.interview-summary { border-radius: 18px; }
+.ooo-panel select, .ooo-panel textarea, .ooo-warn { border-radius: 14px; }
+.pass-field input, .pass-submit { border-radius: 999px; }
+@media (max-width: 600px) {
+  .member-card { padding-top: 15px; border-radius: 24px; }
+  .popup { padding-top: calc(1.25rem + 6px); border-radius: 30px 30px 0 0; }
+}
+@media (max-width: 385px) { .member-card { padding-top: 13px; } }
 </style>
 </head>
 <body>
