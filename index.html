@@ -6,7 +6,17 @@
 <title>探究者DB</title>
 <link rel="icon" type="image/png" href="images/favicon.png">
 <!-- iPhone の「ホーム画面に追加」のアイコンと名前 -->
-<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="apple-touch-icon" id="touchIcon" href="images/apple-touch-icon.png">
+<script>
+// 端末がダークのときは黒い背景のアイコンにする（ページの🌙ではなく、端末の設定で決める）。
+// iPhone はウェブサイトのアイコンを後から切り替えられないので、「ホーム画面に追加」したときの設定で決まる
+(function () {
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+  const setIcon = () => { document.getElementById("touchIcon").href = dark.matches ? "images/apple-touch-icon-dark.png" : "images/apple-touch-icon.png"; };
+  setIcon();
+  dark.addEventListener("change", setIcon);
+})();
+</script>
 <meta name="apple-mobile-web-app-title" content="探究者DB">
 <!-- 文字：探究横丁のLP（tankyuuyokochou.com/lp/）と同じ。見出しは Zen Maru Gothic、本文は Noto Sans JP -->
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">

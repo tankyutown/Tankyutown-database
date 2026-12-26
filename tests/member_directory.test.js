@@ -178,9 +178,12 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   assert.ok(old.includes("location.replace('staff.html' + location.search)") && !/統計|集計/.test(old));
   console.log('staff.html: gate OK');
 
-  // iPhone のホーム画面のアイコン：180×180 で、透明を含まない（PNG の色の種類 2 = 透明なし）
-  for (const page of [html, stats]) assert.ok(page.includes('<link rel="apple-touch-icon" href="images/apple-touch-icon.png">'));
-  const png = fs.readFileSync(__dirname + '/../images/apple-touch-icon.png');
-  assert.deepStrictEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [180, 180, 2]);
+  // iPhone のホーム画面のアイコン（探究者DB だけ）：180×180 で、透明を含まない（PNG の色の種類 2 = 透明なし）
+  assert.ok(html.includes('id="touchIcon" href="images/apple-touch-icon.png"') && !stats.includes('apple-touch-icon'));
+  for (const name of ['apple-touch-icon', 'apple-touch-icon-dark']) {
+    assert.ok(html.includes(`"images/${name}.png"`));
+    const png = fs.readFileSync(`${__dirname}/../images/${name}.png`);
+    assert.deepStrictEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [180, 180, 2]);
+  }
   console.log('home screen icon OK');
 })().catch((e) => { console.error(e); process.exit(1); });
