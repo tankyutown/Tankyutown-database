@@ -76,7 +76,7 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   console.log('gas member_directory: passphrase OK');
 }
 
-// 所在地タグ：「活動地域タグ」列を「、」で区切って読む。絵文字は省略してもよい。「なし」は付けない
+// 活動地域タグ：「活動地域タグ」列を「、」で区切って読む。絵文字は省略してもよい。「なし」は付けない
 {
   const code = html.slice(html.indexOf('const REGION_TAGS = '), html.indexOf('// ---- データ取得 ----'));
   const { split, gen, tags, gens } = new Function(code + '; return { split: (v) => splitSheetTags(v, REGION_TAGS), gen: (v) => splitSheetTags(v, GEN_TAGS), tags: REGION_TAGS, gens: GEN_TAGS };')();
