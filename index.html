@@ -803,6 +803,10 @@ body { line-height: 1.75; letter-spacing: .02em; }
         <div class="filter-label">所在地タグ</div>
         <div class="tag-row" id="locRow"></div>
       </div>
+      <div id="genFilter">
+        <div class="filter-label">世代タグ</div>
+        <div class="tag-row" id="genRow"></div>
+      </div>
       <div>
         <div class="filter-label">探究タグ</div>
         <div class="tag-row" id="tagRow"></div>
@@ -902,6 +906,7 @@ const FIELD_MAP = {
 let allMembers = [];
 let activeTag = "すべて";
 let activeRegion = "すべて"; // 選んでいる所在地タグ
+let activeGen = "すべて";    // 選んでいる世代タグ
 let filteredMembers = [];
 let sortKey = "joined";
 let sortDir = "desc";
@@ -944,18 +949,19 @@ function splitLocTags(loc) {
     String(loc || "").split(/[・、,，\/／]+/).map(t => normalizeLoc(t.trim())).filter(Boolean)
   )];
 }
-// 所在地タグ（探究者DBの「活動地域タグ」列）。並び順と絵文字は、Discordのツール（tankyutown/Tankyutown の
+// 所在地タグ（探究者DBの「活動地域タグ」列）と、世代タグ（「世代タグ」列）。並び順と絵文字は、Discordのツール（tankyutown/Tankyutown の
 // member_room/member_room_tags.py の TAGS）と同じ。ここに無い名前がシートにあれば、書かれたまま最後に並べる
 const REGION_TAGS = ["❄️北海道・東北", "🌆関東", "🗼東京", "🏯中部・近畿", "🍋中国・四国", "🌺九州・沖縄", "🌍日本以外"];
+const GEN_TAGS = ["🎒小学生", "🖊️中学生", "🏫高校生", "🎓大学生・学生", "🧑社会人・大人"];
 // 絵文字・空白の違いを無視して比べるための形（シートでは絵文字を省略してもよい決まり）
-function regionCore(text) {
+function tagCore(text) {
   return text.normalize("NFKC").replace(/[\p{Extended_Pictographic}\uFE0F\u200D\s]/gu, "");
 }
-// 「、」区切り。「北海道・東北」のように名前に「・」が入るので、「・」では区切らない。「なし」は地域タグなし
-function splitRegionTags(value) {
+// 「、」区切り。「北海道・東北」「大学生・学生」のように名前に「・」が入るので、「・」では区切らない。「なし」はタグなし
+function splitSheetTags(value, known) {
   return [...new Set(String(value || "").split(/[、,，\/／\n]+/).map(t => t.trim()).filter(Boolean)
     .filter(t => !["なし", "無し", "-", "ー", "―"].includes(t))
-    .map(t => REGION_TAGS.find(r => regionCore(r) === regionCore(t)) || t))];
+    .map(t => known.find(k => tagCore(k) === tagCore(t)) || t))];
 }
 
 // ---- データ取得 ----
@@ -1114,7 +1120,8 @@ function processMemberRows(rows) {
     m.onLeave = String(row["休会・退会"] ?? row["休会？"] ?? "").trim();
     // 主な活動地域は「・」区切りで複数登録できる（探究タグと同じ書式）
     m.locTags = splitLocTags(m.loc);
-    m.regionTags = splitRegionTags(m.regions);
+    m.regionTags = splitSheetTags(m.regions, REGION_TAGS);
+    m.genTags = splitSheetTags(m.gen, GEN_TAGS);
     return m;
   }).filter(m => m.name && !isInactive(m.onLeave));
   computeOrLoadBaseLayout();
@@ -1219,15 +1226,22 @@ function dateToNum(val) {
  
 // ---- タグフィルター構築 ----
 function buildTagFilters() {
-  // 並び順：所在地タグは REGION_TAGS の順、探究タグは文字の順。使っている人がいるタグだけを出す
-  const rank = t => { const i = REGION_TAGS.indexOf(t); return i < 0 ? REGION_TAGS.length : i; };
-  const regions = [...new Set(allMembers.flatMap(m => m.regionTags))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "ja"));
+  // 並び順：所在地・世代タグは決まった順、探究タグは文字の順。使っている人がいるタグだけを出す
+  const inOrder = (used, known) => {
+    const rank = t => { const i = known.indexOf(t); return i < 0 ? known.length : i; };
+    return [...new Set(used)].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "ja"));
+  };
+  const regions = inOrder(allMembers.flatMap(m => m.regionTags), REGION_TAGS);
+  const gens = inOrder(allMembers.flatMap(m => m.genTags), GEN_TAGS);
   const tags = [...new Set(allMembers.flatMap(m => m.tags))].sort();
   // 読み込み直して無くなったタグを選んだままにしない
   if (!regions.includes(activeRegion)) activeRegion = "すべて";
+  if (!gens.includes(activeGen)) activeGen = "すべて";
   if (!tags.includes(activeTag)) activeTag = "すべて";
   document.getElementById("locFilter").style.display = regions.length ? "" : "none";
+  document.getElementById("genFilter").style.display = gens.length ? "" : "none";
   fillTagRow("locRow", regions, selectRegion);
+  fillTagRow("genRow", gens, selectGen);
   fillTagRow("tagRow", tags, selectTag);
   updateTagButtons();
 }
@@ -1245,18 +1259,24 @@ function fillTagRow(id, tags, onSelect) {
 }
 // 選んでいるタグに色を付け、閉じていても分かるよう見出しにも出す
 function updateTagButtons() {
-  [["locRow", activeRegion], ["tagRow", activeTag]].forEach(([id, active]) => {
+  [["locRow", activeRegion], ["genRow", activeGen], ["tagRow", activeTag]].forEach(([id, active]) => {
     document.querySelectorAll(`#${id} .filter-tag`).forEach(b => {
       b.classList.toggle("active", b.textContent === active);
       b.setAttribute("aria-pressed", String(b.textContent === active));
     });
   });
-  document.getElementById("tagFilterNow").textContent = [activeRegion, activeTag].filter(t => t !== "すべて").join(" ＋ ");
+  document.getElementById("tagFilterNow").textContent = [activeRegion, activeGen, activeTag].filter(t => t !== "すべて").join(" ＋ ");
 }
 function selectRegion(tag) {
   activeRegion = tag;
   updateTagButtons();
   currentPositions = {}; // タグ変更時は再形成結果をリセットし、基本配置に戻す
+  applyFilters();
+}
+function selectGen(tag) {
+  activeGen = tag;
+  updateTagButtons();
+  currentPositions = {};
   applyFilters();
 }
 function selectTag(tag) {
@@ -1274,6 +1294,7 @@ function resetToDefaultView() {
   // 探究タグ・所在地タグを「すべて」に戻す
   activeTag = "すべて";
   activeRegion = "すべて";
+  activeGen = "すべて";
   updateTagButtons();
   document.getElementById("tagFilter").open = false;
 
@@ -1355,8 +1376,9 @@ function applyFilters() {
   filteredMembers = allMembers.filter(m => {
     const matchTag = activeTag === "すべて" || m.tags.includes(activeTag);
     const matchLoc = activeRegion === "すべて" || m.regionTags.includes(activeRegion);
+    const matchGen = activeGen === "すべて" || m.genTags.includes(activeGen);
     const matchSearch = !q || m.name.toLowerCase().includes(q) || m.tanq.toLowerCase().includes(q) || m.tags.some(t=>t.toLowerCase().includes(q)) || m.locTags.some(t=>t.toLowerCase().includes(q)) || m.loc.toLowerCase().includes(q) || m.work.toLowerCase().includes(q) || m.hobby.toLowerCase().includes(q) || m.tankyuu.toLowerCase().includes(q) || m.msg.toLowerCase().includes(q) || (m.interviewSummary||"").toLowerCase().includes(q) || (m.interviewFull||"").toLowerCase().includes(q);
-    return matchTag && matchLoc && matchSearch;
+    return matchTag && matchLoc && matchGen && matchSearch;
   });
   filteredMembers = sortMembers(filteredMembers);
   renderCards();

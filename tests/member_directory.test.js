@@ -79,14 +79,18 @@ console.log('gas member_directory: OK', keys.length, 'columns');
 // 所在地タグ：「活動地域タグ」列を「、」で区切って読む。絵文字は省略してもよい。「なし」は付けない
 {
   const code = html.slice(html.indexOf('const REGION_TAGS = '), html.indexOf('// ---- データ取得 ----'));
-  const { split, tags } = new Function(code + '; return { split: splitRegionTags, tags: REGION_TAGS };')();
+  const { split, gen, tags, gens } = new Function(code + '; return { split: (v) => splitSheetTags(v, REGION_TAGS), gen: (v) => splitSheetTags(v, GEN_TAGS), tags: REGION_TAGS, gens: GEN_TAGS };')();
   assert.deepStrictEqual(split('🗼東京、🌆関東'), ['🗼東京', '🌆関東']);
   assert.deepStrictEqual(split('東京, 北海道・東北'), ['🗼東京', '❄️北海道・東北']);
   assert.deepStrictEqual(split('東京、🗼東京'), ['🗼東京']);
   for (const none of ['', undefined, 'なし', '-']) assert.deepStrictEqual(split(none), []);
   assert.deepStrictEqual(split('あたらしい地域'), ['あたらしい地域']);
   for (const t of tags) assert.deepStrictEqual(split(t.replace('\uFE0F', '')), [t]);
-  console.log('index.html: region tags OK');
+  // 世代タグも同じ読み方（「大学生・学生」は1つのタグ）
+  assert.deepStrictEqual(gen('🎓大学生・学生'), ['🎓大学生・学生']);
+  assert.deepStrictEqual(gen('高校生'), ['🏫高校生']);
+  for (const t of gens) assert.deepStrictEqual(gen(t), [t]);
+  console.log('index.html: region / generation tags OK');
 }
 
 // 詳細のボタンと、人に見せる用の画面
