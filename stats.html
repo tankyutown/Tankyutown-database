@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>探究タウンの統計</title>
+<title>運営用</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="images/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
@@ -41,8 +41,16 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size
 td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
 th{position:sticky;top:0;background:var(--card)}
 figure{margin:0}figure img{width:100%;display:block;border-radius:14px;border:1px solid var(--line)}figcaption{font-size:14px;color:var(--sub);padding:8px 2px}
-form{max-width:420px;margin:32px auto;padding:0 16px}form[hidden]{display:none}form p{font-size:14px}#msg{color:light-dark(#b3261e,#ff9c8f);min-height:1.6em}
-input{width:100%;min-height:48px;padding:0 14px;font-size:16px;border:1px solid var(--axis);border-radius:12px;background:var(--card);color:var(--ink);margin-bottom:12px}
+form[hidden],header[hidden]{display:none}
+#gate{display:flex;min-height:100vh;min-height:100dvh;padding:32px 24px}#gate[hidden]{display:none}
+.gate-in{margin:auto;width:100%;max-width:340px;text-align:center}.gate-in img{width:84px;height:84px;border-radius:50%}
+.gate-in h1{font-size:24px;font-weight:700;letter-spacing:.1em;margin:12px 0 4px}.gate-lead{margin:0;font-size:14px;color:var(--sub)}
+.gate-in label{display:block;text-align:left;font-size:13px;font-weight:700;color:var(--stroke);margin:28px 0 6px}
+.field{position:relative}.field input{width:100%;min-height:50px;padding:12px 64px 12px 16px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.field input:focus{outline:none;border-color:#F8CA3F;box-shadow:0 0 0 3px rgb(248 202 63/.3)}
+#peek{position:absolute;top:0;right:0;height:100%;padding:0 16px;font:inherit;font-size:13px;font-weight:700;color:var(--c1);background:none;border:0;cursor:pointer}
+#msg{margin:6px 0 0;text-align:left;font-size:13px;color:light-dark(#b3261e,#ff9c8f)}#msg:empty{display:none}#msg.wait{color:var(--sub)}
+#gate .go{width:100%;min-height:48px;margin-top:14px;border:1px solid light-dark(#F8CA3F,#8a6d0c);border-radius:12px;background:light-dark(#FFF3C9,#3b2f00);color:light-dark(#7a4a00,#F5E8C0)}
 .go,.save{min-height:44px;border:0;border-radius:999px;background:#F8CA3F;color:#3D3420;font-size:15px;font-weight:700;padding:0 22px;cursor:pointer}.go:disabled{opacity:.5}
 figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lead{grid-column:1/-1;margin:0;font-size:15px}
@@ -51,16 +59,19 @@ footer{max-width:1072px;margin:auto;padding:8px 16px 48px;font-size:13px;color:v
 </style>
 </head>
 <body>
-<header><div class="in"><div class="top"><img id="qtan" alt="" src="images/qtan-icon.png"><div><h1>探究タウンの統計</h1><p id="asof">運営用のページです</p></div></div>
+<header id="head" hidden><div class="in"><div class="top"><img id="qtan" alt="" src="images/qtan-icon.png"><div><h1>探究タウンの統計</h1><p id="asof">運営用のページです</p></div></div>
 <div class="kpis" id="kpis"></div></div></header>
-<form id="gate" autocomplete="off" hidden><h2>運営用のページです</h2><p>統計サイトの合言葉を入れてください。</p>
-<input type="password" id="pass" aria-label="合言葉" placeholder="合言葉"><button class="go">ひらく</button><p id="msg" role="status"></p></form>
+<!-- 合言葉の画面。探究者DB（index.html）の入口と同じ見た目。何のページかは、合言葉が合うまで書かない -->
+<form id="gate" autocomplete="off" hidden><div class="gate-in"><img alt="" src="images/qtan-icon.png"><h1>運営用</h1><p class="gate-lead">探究タウンの運営専用ページです</p>
+<label for="pass">合言葉</label><div class="field"><input type="password" id="pass" autocapitalize="off" placeholder="合言葉を入力" aria-describedby="msg"><button type="button" id="peek" aria-label="入力した文字を表示">表示</button></div>
+<p id="msg" role="status"></p><button class="go">ひらく</button></div></form>
 <div id="app" hidden><div class="bar"><div class="seg" id="tabs"><button data-v="ops">運営用</button><button data-v="pub">発信用</button></div>
 <div class="seg" id="period"><button data-v="12">この1年</button><button data-v="0">全期間</button></div>
 <div class="seg" id="shape"><button data-v="sq">正方形</button><button data-v="wide">横長</button></div></div>
 <main><section id="ops"></section><section id="pub" hidden></section></main>
 <footer>会員数・入退会・イベント数は「年表」シート、世代と活動拠点は「探究者DB」シートを集計して表示します。タウンニュースは「統計グラフ」「集計表」、参加人数は Notion の記録です（古い分は「TYT・BAR」「その他」シート）。活動拠点は、複数書いている人も最初の1つで数えます。発信用では、5名未満の項目をほかの項目とまとめます。</footer></div>
 <script>{
+try{const t=localStorage.getItem('theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch(e){}   // 探究者DB で選んだライト／ダークに合わせる
 const $=i=>document.getElementById(i);
 // ── データ。合言葉が合うときだけ、GAS(tankyutown/Tankyutown の gas/stats.gs)が集計済みの数を返す
 const APPS_SCRIPT_URL="https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAGYbP9kk0AWbhY5HDJVmXNUZHqnleFxDIhcWjidx9dOaoQymha6qHL/exec";   // index.html と同じ Web アプリ
@@ -199,16 +210,17 @@ const known=a=>a.filter(x=>x.v&&x.n!=BLANK);GEN=known(d.gen);REG=known(d.reg).so
 hue={};d.gen.filter(x=>x.n!=BLANK).forEach((x,i)=>hue[x.n]=COL[i]);REG.filter(x=>x.n!=ABROAD).slice(0,5).forEach((x,i)=>hue[x.n]=COL[i]);hue['小・中学生']=hue['中学生'];
 $('asof').textContent=DEMO?'見本の画面です。数字はすべて架空です。':`${d.asof} 時点のデータ`;
 $('kpis').innerHTML=[['現在の会員数',N,'名'],['今月の入会',L.i,'名'],['イベント累計',sum(M,'on')+sum(M,'re'),'回']].map(([a,n,u])=>`<div><span>${a}</span><div class="num">${n}<small>${u}</small></div></div>`).join('');
-$('gate').hidden=true;$('app').hidden=false;render();fonts()}
+document.title='探究タウンの統計';$('gate').hidden=true;$('head').hidden=$('app').hidden=false;render();fonts()}
 const stored=v=>{try{if(v===undefined)return localStorage.getItem(PASS_KEY);v?localStorage.setItem(PASS_KEY,v):localStorage.removeItem(PASS_KEY)}catch(e){}return null};
-const gate=m=>{$('app').hidden=true;$('gate').hidden=false;$('msg').textContent=m||'';$('gate').querySelector('button').disabled=false};
-async function load(pass){gate('読み込み中…');$('gate').querySelector('button').disabled=true;
+const gate=(m,wait)=>{$('head').hidden=$('app').hidden=true;$('gate').hidden=false;$('msg').textContent=m||'';$('msg').className=wait?'wait':'';$('gate').querySelector('.go').disabled=!!wait};
+async function load(pass){gate('読み込み中…',true);
 try{const res=await fetch(APPS_SCRIPT_URL+'?page=stats&pass='+encodeURIComponent(pass));if(!res.ok)throw new Error('通信に失敗しました（'+res.status+'）');const d=await res.json();
 if(d.error=='wrong_passphrase'){stored('');return gate('合言葉が違います。もう一度入れてください。')}
-if(d.error=='not_configured')throw new Error('合言葉がまだ設定されていません（GAS のスクリプト プロパティ STATS_PASSPHRASE）');
+if(d.error=='not_configured')throw new Error('準備中です（合言葉がまだ設定されていません）');
 if(d.error=='unknown_page')throw new Error('GAS の準備がまだです（新しいバージョンでのデプロイが必要です）');
 if(d.error)throw new Error('集計できませんでした：'+(d.message||d.error));
 stored(pass);start(d)}catch(e){gate(e.message)}}
+$('peek').onclick=()=>{const show=$('pass').type=='password';$('pass').type=show?'text':'password';$('peek').textContent=show?'隠す':'表示';$('peek').setAttribute('aria-label',show?'入力した文字を隠す':'入力した文字を表示')};
 $('gate').onsubmit=e=>{e.preventDefault();const v=$('pass').value.trim();if(v)load(v)};
 function fonts(){const words=document.body.textContent.replace(/\s/g,'')+'0123456789%〜時点名回';
 Promise.all([document.fonts.load("900 40px 'Zen Maru Gothic'",words),document.fonts.load("400 16px 'Noto Sans JP'",words),document.fonts.load("700 16px 'Noto Sans JP'",words),$('qtan').decode()].map(p=>p.catch(()=>{}))).then(render)}

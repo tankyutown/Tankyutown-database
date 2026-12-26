@@ -804,7 +804,7 @@ body { line-height: 1.75; letter-spacing: .02em; }
       <button type="button" class="menu-btn" id="menuBtn" onclick="toggleMenu()" aria-label="メニュー" aria-expanded="false" aria-controls="menuList"><span></span><span></span><span></span></button>
       <div class="menu-list" id="menuList" hidden>
         <button type="button" class="menu-item" id="refreshBtn" onclick="toggleMenu(false);clearCacheAndReload()"><span aria-hidden="true">🔄</span>最新の情報に更新</button>
-        <button type="button" class="menu-item" id="themeToggle" onclick="toggleMenu(false);toggleTheme()"><span aria-hidden="true">🌙</span>暗い画面にする</button>
+        <button type="button" class="menu-item" id="themeToggle" onclick="toggleMenu(false);toggleTheme()"><span aria-hidden="true">🌙</span>ダークモード</button>
         <hr class="menu-sep">
         <!-- 運営用のページ。ここからは開くだけ。合言葉（探究者DBとは別）の確認は、開いた先と GAS が行う -->
         <a class="menu-item menu-staff" id="staffLink" href="stats.html"><span aria-hidden="true">🔒</span>運営用</a>
@@ -2289,7 +2289,7 @@ function getSystemTheme() {
 // メニューには、押すとどうなるかを書く
 function updateThemeLabel(theme) {
   const dark = theme === "dark";
-  document.getElementById("themeToggle").innerHTML = `<span aria-hidden="true">${dark ? "☀️" : "🌙"}</span>${dark ? "明るい画面にする" : "暗い画面にする"}`;
+  document.getElementById("themeToggle").innerHTML = `<span aria-hidden="true">${dark ? "☀️" : "🌙"}</span>${dark ? "ライトモード" : "ダークモード"}`;
 }
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
