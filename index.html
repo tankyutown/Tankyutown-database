@@ -759,9 +759,9 @@ body { line-height: 1.75; letter-spacing: .02em; }
 /* スマホのカード：横に2人ずつ。1人のカードの中は、左にアイコン、右に探究ネーム・本名・世代タグ（探究タグは省く） */
 @media (max-width: 600px) {
   .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .member-card { flex-direction: row; gap: 8px; padding: 10px 8px; }
-  .member-card .avatar { width: 44px; height: 44px; font-size: 14px; }
-  .member-card .avatar-new { top: -6px; left: -5px; font-size: 15px; }
+  .member-card { flex-direction: row; gap: 6px; padding: 12px 8px 12px 14px; } /* アイコンが左に寄って見えないよう、左の余白を広めに */
+  .member-card .avatar { width: 52px; height: 52px; font-size: 16px; }
+  .member-card .avatar-new { top: -5px; left: -5px; font-size: 16px; }
   .card-info { flex: 1; min-width: 0; }
   .card-names { gap: 0; }
   .card-name { font-size: 14px; line-height: 1.4; letter-spacing: .02em; }
@@ -769,9 +769,15 @@ body { line-height: 1.75; letter-spacing: .02em; }
   .card-gen { padding: 0 6px; white-space: normal; text-align: center; }
   .card-labels:not(:has(.card-gen)), .card-tags { display: none; }
 }
+/* 幅の狭いスマホでは、世代タグが1行に収まるように、アイコンと余白を少し小さくする */
+@media (max-width: 385px) {
+  .member-card { gap: 5px; padding: 10px 6px 10px 11px; }
+  .member-card .avatar { width: 42px; height: 42px; font-size: 13px; }
+}
 @media (max-width: 350px) {
-  .member-card { gap: 6px; padding: 8px 6px; }
-  .member-card .avatar { width: 36px; height: 36px; font-size: 12px; }
+  .member-card { gap: 4px; padding: 10px 5px 10px 9px; }
+  .member-card .avatar { width: 38px; height: 38px; font-size: 12px; }
+  .card-gen { font-size: 10px; padding: 0 4px; }
 }
 </style>
 </head>
