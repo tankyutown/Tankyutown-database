@@ -76,6 +76,19 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   console.log('gas member_directory: passphrase OK');
 }
 
+// 所在地タグ：「活動地域タグ」列を「、」で区切って読む。絵文字は省略してもよい。「なし」は付けない
+{
+  const code = html.slice(html.indexOf('const REGION_TAGS = '), html.indexOf('// ---- データ取得 ----'));
+  const { split, tags } = new Function(code + '; return { split: splitRegionTags, tags: REGION_TAGS };')();
+  assert.deepStrictEqual(split('🗼東京、🌆関東'), ['🗼東京', '🌆関東']);
+  assert.deepStrictEqual(split('東京, 北海道・東北'), ['🗼東京', '❄️北海道・東北']);
+  assert.deepStrictEqual(split('東京、🗼東京'), ['🗼東京']);
+  for (const none of ['', undefined, 'なし', '-']) assert.deepStrictEqual(split(none), []);
+  assert.deepStrictEqual(split('あたらしい地域'), ['あたらしい地域']);
+  for (const t of tags) assert.deepStrictEqual(split(t.replace('\uFE0F', '')), [t]);
+  console.log('index.html: region tags OK');
+}
+
 // 詳細のボタンと、人に見せる用の画面
 {
   assert.ok(html.includes('<script src="vendor/qrcode.js"></script>'));

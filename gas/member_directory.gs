@@ -35,7 +35,7 @@ const INACTIVE_MARKS = "×✕✖╳△▲〇○◯●";
 
 // Webページに渡す列（index.html の FIELD_MAP と同じ見出し）
 const PUBLIC_COLUMNS = [
-  "入会日", "会員番号", "読み仮名", "名前", "探究ネーム", "主な活動地域", "誕生日", "MBTI", "SNSリンク",
+  "入会日", "会員番号", "読み仮名", "名前", "探究ネーム", "主な活動地域", "活動地域タグ", "誕生日", "MBTI", "SNSリンク",
   "職業・取組紹介", "趣味・特技・好きなこと", "探究したいこと・やってみたいこと", "皆へ一言",
   "探究タグ", "世代タグ", "写真URL",
   "thread_url", // メンバールーム（Discordのフォーラムのスレッド）へのリンク。Discordのツールが書き込む
@@ -47,7 +47,7 @@ const PUBLIC_COLUMNS = [
 // （CacheServiceは1件あたり100KBまでのため、余裕を持って90,000文字に分割）
 const CACHE_CHUNK_SIZE = 90000;
 const CACHE_TTL_SECONDS = 300; // キャッシュ保持時間（5分）
-const MEMBER_CACHE_KEY = "memberDirectoryData_v8"; // 渡す中身を変えたら、名前を変える（古いキャッシュを使わないため）
+const MEMBER_CACHE_KEY = "memberDirectoryData_v9"; // 渡す中身を変えたら、名前を変える（古いキャッシュを使わないため）
 /* ============================================================ */
 
 // 合言葉を入れておくスクリプト プロパティの名前と、合言葉の最低の長さ

@@ -710,6 +710,16 @@ body { line-height: 1.75; letter-spacing: .02em; }
 .filter-tag { background: var(--surface); border-color: var(--border); border-radius: var(--radius-pill); color: var(--text); }
 .filter-tag:hover { border-color: var(--yellow); }
 .filter-tag.active { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); font-weight: 700; }
+.tag-filter { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.tag-filter summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 10px 16px; font-size: 13px; font-weight: 700; cursor: pointer; list-style: none; }
+.tag-filter summary::-webkit-details-marker { display: none; }
+.tag-filter summary::after { content: ""; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.15s; }
+.tag-filter[open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.tag-filter summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 14px; }
+.tag-filter-now { font-size: 12px; padding: 1px 10px; border-radius: var(--radius-pill); background: var(--blue-soft); color: var(--blue); overflow-wrap: anywhere; }
+.tag-filter-now:empty { display: none; }
+.tag-filter-body { display: flex; flex-direction: column; gap: 14px; padding: 2px 16px 16px; }
+.tag-filter-body .tag-row { margin-top: 6px; }
 .member-card { border: 1px solid var(--border); border-top: 4px solid var(--yellow); box-shadow: var(--shadow); }
 .member-card:hover { border-color: var(--border); border-top-color: var(--yellow); transform: translateY(-3px);
   box-shadow: 0 16px 32px rgba(119, 91, 38, .14); }
@@ -785,13 +795,20 @@ body { line-height: 1.75; letter-spacing: .02em; }
       <button class="tab-btn" id="tabMap" onclick="switchTab('map')">◎ マップ</button>
     </div>
   </div>
-  <div class="filter-label">所在地タグ</div>
-  <div class="tag-row" id="locRegionRow"></div>
-  <div class="tag-row" id="locPrefRow"></div>
-  <div class="filter-label">探究タグ</div>
-  <div class="tag-row" id="tagRow">
-    <button class="filter-tag active" onclick="selectTag(this,'すべて')">すべて</button>
-  </div>
+  <!-- タグの絞り込み。最初は閉じておき、押すと開く。閉じていても、選んでいるタグは見出しに出す -->
+  <details class="tag-filter" id="tagFilter">
+    <summary><span>タグで絞り込む</span><span class="tag-filter-now" id="tagFilterNow"></span></summary>
+    <div class="tag-filter-body">
+      <div id="locFilter">
+        <div class="filter-label">所在地タグ</div>
+        <div class="tag-row" id="locRow"></div>
+      </div>
+      <div>
+        <div class="filter-label">探究タグ</div>
+        <div class="tag-row" id="tagRow"></div>
+      </div>
+    </div>
+  </details>
 </div>
 
 <div class="view active" id="viewCard">
@@ -863,6 +880,7 @@ const FIELD_MAP = {
   "名前":     "name",
   "探究ネーム": "tanq",
   "主な活動地域": "loc",
+  "活動地域タグ": "regions", // 例：🗼東京、🌆関東（「所在地タグ」の絞り込みに使う）
   "誕生日":   "birthday",
   "MBTI":     "mbti",
   "SNSリンク": "sns",
@@ -883,7 +901,7 @@ const FIELD_MAP = {
 
 let allMembers = [];
 let activeTag = "すべて";
-let activeLocFilter = { type: "all" }; // { type: "all" } | { type: "pref", value } | { type: "region", value }
+let activeRegion = "すべて"; // 選んでいる所在地タグ
 let filteredMembers = [];
 let sortKey = "joined";
 let sortDir = "desc";
@@ -919,22 +937,25 @@ function normalizeLoc(locTag) {
   const hit = PREF_PREFIXES.find(p => locTag.startsWith(p));
   return hit ? FULL_PREF[hit] : locTag;
 }
-// 「主な活動地域」の文字を、絞り込み用のタグに分ける。
+// 「主な活動地域」の文字を、検索用に分ける（「大阪」と書いた人が「大阪府」でも見つかるように）。
 // 「・」のほか「、」「,」「/」区切りも受け付ける
 function splitLocTags(loc) {
   return [...new Set(
     String(loc || "").split(/[・、,，\/／]+/).map(t => normalizeLoc(t.trim())).filter(Boolean)
   )];
 }
-// 都道府県名・地域名のいずれにも一致しない場合は「海外」とみなす
-function getRegion(locTag) {
-  // 都道府県名 → 地方区分の変換
-  if (PREF_TO_REGION[locTag]) return PREF_TO_REGION[locTag];
-  // 地方名そのものが入力されていた場合（例：「近畿地方」「関東地方」）はそのまま返す
-  if (REGION_GROUPS[locTag]) return locTag;
-  // 「関東」「近畿」のように「地方」を省いた書き方
-  if (REGION_GROUPS[locTag + "地方"]) return locTag + "地方";
-  return "海外";
+// 所在地タグ（探究者DBの「活動地域タグ」列）。並び順と絵文字は、Discordのツール（tankyutown/Tankyutown の
+// member_room/member_room_tags.py の TAGS）と同じ。ここに無い名前がシートにあれば、書かれたまま最後に並べる
+const REGION_TAGS = ["❄️北海道・東北", "🌆関東", "🗼東京", "🏯中部・近畿", "🍋中国・四国", "🌺九州・沖縄", "🌍日本以外"];
+// 絵文字・空白の違いを無視して比べるための形（シートでは絵文字を省略してもよい決まり）
+function regionCore(text) {
+  return text.normalize("NFKC").replace(/[\p{Extended_Pictographic}\uFE0F\u200D\s]/gu, "");
+}
+// 「、」区切り。「北海道・東北」のように名前に「・」が入るので、「・」では区切らない。「なし」は地域タグなし
+function splitRegionTags(value) {
+  return [...new Set(String(value || "").split(/[、,，\/／\n]+/).map(t => t.trim()).filter(Boolean)
+    .filter(t => !["なし", "無し", "-", "ー", "―"].includes(t))
+    .map(t => REGION_TAGS.find(r => regionCore(r) === regionCore(t)) || t))];
 }
 
 // ---- データ取得 ----
@@ -1093,6 +1114,7 @@ function processMemberRows(rows) {
     m.onLeave = String(row["休会・退会"] ?? row["休会？"] ?? "").trim();
     // 主な活動地域は「・」区切りで複数登録できる（探究タグと同じ書式）
     m.locTags = splitLocTags(m.loc);
+    m.regionTags = splitRegionTags(m.regions);
     return m;
   }).filter(m => m.name && !isInactive(m.onLeave));
   computeOrLoadBaseLayout();
@@ -1197,87 +1219,50 @@ function dateToNum(val) {
  
 // ---- タグフィルター構築 ----
 function buildTagFilters() {
-  const allTags = [...new Set(allMembers.flatMap(m => m.tags))].sort();
-  const row = document.getElementById("tagRow");
-  row.innerHTML = `<button class="filter-tag active" onclick="selectTag(this,'すべて')">すべて</button>`;
-  allTags.forEach(tag => {
+  // 並び順：所在地タグは REGION_TAGS の順、探究タグは文字の順。使っている人がいるタグだけを出す
+  const rank = t => { const i = REGION_TAGS.indexOf(t); return i < 0 ? REGION_TAGS.length : i; };
+  const regions = [...new Set(allMembers.flatMap(m => m.regionTags))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "ja"));
+  const tags = [...new Set(allMembers.flatMap(m => m.tags))].sort();
+  // 読み込み直して無くなったタグを選んだままにしない
+  if (!regions.includes(activeRegion)) activeRegion = "すべて";
+  if (!tags.includes(activeTag)) activeTag = "すべて";
+  document.getElementById("locFilter").style.display = regions.length ? "" : "none";
+  fillTagRow("locRow", regions, selectRegion);
+  fillTagRow("tagRow", tags, selectTag);
+  updateTagButtons();
+}
+function fillTagRow(id, tags, onSelect) {
+  const row = document.getElementById(id);
+  row.innerHTML = "";
+  ["すべて", ...tags].forEach(tag => {
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.className = "filter-tag";
     btn.textContent = tag;
-    btn.onclick = function(){ selectTag(this, tag); };
+    btn.onclick = () => onSelect(tag);
     row.appendChild(btn);
   });
-
-  buildLocFilters();
 }
-
-// ---- 所在地タグ・地方区分フィルター構築 ----
-function buildLocFilters() {
-  // 地方区分（実際にメンバーがいる地方のみ表示）
-  const usedRegions = new Set();
-  allMembers.forEach(m => m.locTags.forEach(t => usedRegions.add(getRegion(t))));
-  const regionOrder = [...Object.keys(REGION_GROUPS), "海外"];
-
-  const regionRow = document.getElementById("locRegionRow");
-  regionRow.innerHTML = `<button class="filter-tag active" onclick="selectLocFilter(this, {type:'all'})">すべて</button>`;
-  regionOrder.forEach(region => {
-    if (!usedRegions.has(region)) return;
-    const btn = document.createElement("button");
-    btn.className = "filter-tag";
-    btn.textContent = region;
-    btn.onclick = function(){ selectLocFilter(this, {type:'region', value:region}); };
-    regionRow.appendChild(btn);
-  });
-
-  // 所在地タグの個別候補は、地方区分を選んだときだけ下に表示する
-  document.getElementById("locPrefRow").innerHTML = "";
-}
-
-// 選択した地方区分内に実在する所在地タグのボタンを表示する
-function buildLocPrefRow(region) {
-  const prefRow = document.getElementById("locPrefRow");
-  const tagsInRegion = [...new Set(
-    allMembers.flatMap(m => m.locTags).filter(t => getRegion(t) === region)
-  )].sort();
-
-  prefRow.innerHTML = `<button class="filter-tag active" onclick="selectLocFilter(this, {type:'region', value:'${region}'})">${region}</button>`;
-  tagsInRegion.forEach(tag => {
-    const btn = document.createElement("button");
-    btn.className = "filter-tag";
-    btn.textContent = tag;
-    btn.onclick = function(){ selectLocFilter(this, {type:'pref', value:tag}); };
-    prefRow.appendChild(btn);
-  });
-}
-
-// 地方区分 / 所在地タグの選択
-function selectLocFilter(el, filter) {
-  if (filter.type === "all") {
-    document.querySelectorAll("#locRegionRow .filter-tag").forEach(b => b.classList.remove("active"));
-    document.querySelector("#locRegionRow .filter-tag").classList.add("active");
-    document.getElementById("locPrefRow").innerHTML = "";
-  } else if (filter.type === "region") {
-    document.querySelectorAll("#locRegionRow .filter-tag").forEach(b => b.classList.remove("active"));
-    // 地方区分ボタンをクリックした場合のみ active を付与（サブ行内の地方ボタンでは付けない）
-    document.querySelectorAll("#locRegionRow .filter-tag").forEach(b => {
-      if (b.textContent === filter.value) b.classList.add("active");
+// 選んでいるタグに色を付け、閉じていても分かるよう見出しにも出す
+function updateTagButtons() {
+  [["locRow", activeRegion], ["tagRow", activeTag]].forEach(([id, active]) => {
+    document.querySelectorAll(`#${id} .filter-tag`).forEach(b => {
+      b.classList.toggle("active", b.textContent === active);
+      b.setAttribute("aria-pressed", String(b.textContent === active));
     });
-    buildLocPrefRow(filter.value);
-  } else if (filter.type === "pref") {
-    // 所在地タグ選択時：地方ボタンのactiveはそのまま（サブ行内のactiveだけ切り替え）
-    document.querySelectorAll("#locPrefRow .filter-tag").forEach(b => b.classList.remove("active"));
-    el.classList.add("active");
-  }
-  activeLocFilter = filter;
-  currentPositions = {};
+  });
+  document.getElementById("tagFilterNow").textContent = [activeRegion, activeTag].filter(t => t !== "すべて").join(" ＋ ");
+}
+function selectRegion(tag) {
+  activeRegion = tag;
+  updateTagButtons();
+  currentPositions = {}; // タグ変更時は再形成結果をリセットし、基本配置に戻す
   applyFilters();
 }
-
-function selectTag(el, tag) {
-  document.querySelectorAll("#tagRow .filter-tag").forEach(b => b.classList.remove("active"));
-  el.classList.add("active");
+function selectTag(tag) {
   activeTag = tag;
-  currentPositions = {}; // タグ変更時は再形成結果をリセットし、基本配置に戻す
+  updateTagButtons();
+  currentPositions = {};
   applyFilters();
 }
 
@@ -1288,15 +1273,9 @@ function resetToDefaultView() {
 
   // 探究タグ・所在地タグを「すべて」に戻す
   activeTag = "すべて";
-  document.querySelectorAll("#tagRow .filter-tag").forEach(b => b.classList.remove("active"));
-  const tagAllBtn = document.querySelector("#tagRow .filter-tag");
-  if (tagAllBtn) tagAllBtn.classList.add("active");
-
-  activeLocFilter = { type: "all" };
-  document.getElementById("locPrefRow").innerHTML = "";
-  document.querySelectorAll("#locRegionRow .filter-tag").forEach(b => b.classList.remove("active"));
-  const locAllBtn = document.querySelector("#locRegionRow .filter-tag");
-  if (locAllBtn) locAllBtn.classList.add("active");
+  activeRegion = "すべて";
+  updateTagButtons();
+  document.getElementById("tagFilter").open = false;
 
   currentPositions = {};
 
@@ -1375,12 +1354,7 @@ function applyFilters() {
   const q = document.getElementById("searchInput").value.toLowerCase();
   filteredMembers = allMembers.filter(m => {
     const matchTag = activeTag === "すべて" || m.tags.includes(activeTag);
-    let matchLoc = true;
-    if (activeLocFilter.type === "region") {
-      matchLoc = m.locTags.some(t => getRegion(t) === activeLocFilter.value);
-    } else if (activeLocFilter.type === "pref") {
-      matchLoc = m.locTags.includes(activeLocFilter.value);
-    }
+    const matchLoc = activeRegion === "すべて" || m.regionTags.includes(activeRegion);
     const matchSearch = !q || m.name.toLowerCase().includes(q) || m.tanq.toLowerCase().includes(q) || m.tags.some(t=>t.toLowerCase().includes(q)) || m.locTags.some(t=>t.toLowerCase().includes(q)) || m.loc.toLowerCase().includes(q) || m.work.toLowerCase().includes(q) || m.hobby.toLowerCase().includes(q) || m.tankyuu.toLowerCase().includes(q) || m.msg.toLowerCase().includes(q) || (m.interviewSummary||"").toLowerCase().includes(q) || (m.interviewFull||"").toLowerCase().includes(q);
     return matchTag && matchLoc && matchSearch;
   });
