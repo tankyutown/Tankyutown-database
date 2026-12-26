@@ -11,7 +11,7 @@
 | `gas/member_directory.gs` | データを渡す GAS（Apps Script のファイル `member_directory`）の**控え**。変えたら Apps Script に貼り替える |
 | `tests/member_directory.test.js` | GAS の処理の確認（`node tests/member_directory.test.js`） |
 | `vendor/qrcode.js` | QRコードを作る部品（qrcode-generator 2.0.4、MITライセンス）。もらったまま置いているので、書き換えない |
-| `images/` | 左上のアイコン（Qたん）とタブのアイコン。Googleドライブの画像に頼らず、リポジトリに置く |
+| `images/` | 左上のアイコン（Qたん）、タブのアイコン、iPhone の「ホーム画面に追加」のアイコン（`apple-touch-icon.png`。180×180、背景は白。透明にすると iPhone で黒くなる）。Googleドライブの画像に頼らず、リポジトリに置く |
 
 ## データの流れ
 
