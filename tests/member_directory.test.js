@@ -163,15 +163,18 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   console.log('index.html: passphrase screen OK');
 
   // 運営用へは、リンクで開くだけ。メンバーの合言葉を渡したり、統計のデータを読んだりしない
-  assert.ok(/<a [^>]*id="staffLink" href="stats\.html">/.test(html));
+  assert.ok(/<a [^>]*id="staffLink" href="staff\.html">/.test(html));
   assert.ok(!html.includes('page=stats'));
   console.log('index.html: staff link OK');
 
   // 運営用の合言葉の画面には、何のページか書かない（統計の見出しは、合言葉が合うまで隠しておく）
-  const stats = fs.readFileSync(__dirname + '/../stats.html', 'utf8');
+  const stats = fs.readFileSync(__dirname + '/../staff.html', 'utf8');
   assert.ok(stats.includes('<title>運営用</title>'));
   assert.ok(stats.includes('<header id="head" hidden>') && stats.includes('<div id="app" hidden>'));
   const gate = stats.slice(stats.indexOf('<form id="gate"'), stats.indexOf('</form>'));
   assert.ok(gate.includes('<h1>運営用</h1>') && !/統計|集計/.test(gate));
-  console.log('stats.html: gate OK');
+  // 前の住所は、今の住所へ移すだけ
+  const old = fs.readFileSync(__dirname + '/../stats.html', 'utf8');
+  assert.ok(old.includes("location.replace('staff.html' + location.search)") && !/統計|集計/.test(old));
+  console.log('staff.html: gate OK');
 })().catch((e) => { console.error(e); process.exit(1); });
