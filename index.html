@@ -382,6 +382,8 @@ body {
   position: relative;
   cursor: grab;
   user-select: none;
+  -webkit-user-select: none;
+  touch-action: none; /* マップの中の指の操作は、ブラウザの拡大やスクロールに使わせない */
 }
 .map-wrap:active { cursor: grabbing; }
 .map-canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
@@ -433,6 +435,8 @@ body {
   transition: background 0.15s;
 }
 .zoom-btn:hover { background: var(--bg); }
+.hint-touch { display: none; }
+@media (pointer: coarse) { .hint-touch { display: inline; } .hint-mouse { display: none; } }
 .map-hint {
   position: absolute;
   top: 12px;
@@ -704,6 +708,14 @@ body { line-height: 1.75; letter-spacing: .02em; }
   border-bottom: 1px solid var(--border); height: 64px; }
 .header-title { font-family: var(--font-display); color: var(--text); letter-spacing: .1em; font-weight: 700; }
 .search-input { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-pill); padding-left: 18px; }
+.search-wrap { position: relative; flex: 1; min-width: 180px; display: flex; }
+.search-wrap .search-input { padding-right: 40px; min-width: 0; text-overflow: ellipsis; }
+.search-wrap .search-input:placeholder-shown { padding-right: 12px; }
+/* 文字が入っているときだけ、右端に×を出す */
+.search-clear { position: absolute; top: 0; right: 0; width: 40px; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; color: var(--text-muted); background: none; border: none; border-radius: var(--radius-pill); cursor: pointer; }
+.search-clear:hover { color: var(--text); }
+.search-clear:focus-visible { outline: 3px solid var(--blue); outline-offset: -4px; }
+.search-input:placeholder-shown + .search-clear { display: none; }
 .search-input:focus { border-color: var(--yellow); box-shadow: 0 0 0 3px color-mix(in srgb, var(--yellow) 30%, transparent); outline: none; }
 .sort-btn, .tab-bar { border-radius: var(--radius-pill); border-color: var(--border); background: var(--surface); color: var(--text); }
 .tab-btn { border-radius: var(--radius-pill); }
@@ -744,21 +756,18 @@ body { line-height: 1.75; letter-spacing: .02em; }
 .ooo-btns button, .ooo-btns a { border-color: var(--border); color: var(--text); }
 .theme-toggle { border-color: var(--border); background: var(--surface); border-radius: var(--radius-pill); }
 
-/* スマホのカード：横に2人ずつ。1人のカードの中は、左にアイコン、右に名前とタグを並べる */
+/* スマホのカード：横に2人ずつ。1人のカードの中は、左にアイコン、右に探究ネーム・本名・世代タグ（探究タグは省く） */
 @media (max-width: 600px) {
   .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .member-card { flex-direction: row; align-items: flex-start; gap: 8px; padding: 10px 8px; }
+  .member-card { flex-direction: row; gap: 8px; padding: 10px 8px; }
   .member-card .avatar { width: 44px; height: 44px; font-size: 14px; }
   .member-card .avatar-new { top: -6px; left: -5px; font-size: 15px; }
-  .card-info { flex: 1; min-width: 0; align-items: flex-start; }
-  .card-names { align-items: flex-start; gap: 0; }
+  .card-info { flex: 1; min-width: 0; }
+  .card-names { gap: 0; }
   .card-name { font-size: 14px; line-height: 1.4; letter-spacing: .02em; }
-  .card-name, .card-tanq { text-align: left; overflow-wrap: anywhere; }
-  .card-labels { flex-direction: row; flex-wrap: wrap; }
-  .card-gen { padding: 0 6px; white-space: normal; }
-  .mini-tag { line-height: 1.5; overflow-wrap: anywhere; }
-  .card-labels:not(:has(.card-gen, .mini-tag)) { display: none; }
-  .card-tags { display: contents; }
+  .card-name, .card-tanq { max-width: 100%; overflow-wrap: anywhere; }
+  .card-gen { padding: 0 6px; white-space: normal; text-align: center; }
+  .card-labels:not(:has(.card-gen)), .card-tags { display: none; }
 }
 @media (max-width: 350px) {
   .member-card { gap: 6px; padding: 8px 6px; }
@@ -799,7 +808,10 @@ body { line-height: 1.75; letter-spacing: .02em; }
 
 <div class="controls">
   <div class="controls-row">
-    <input class="search-input" type="text" id="searchInput" placeholder="名前・キーワードで検索…" oninput="applyFilters()">
+    <div class="search-wrap">
+      <input class="search-input" type="text" id="searchInput" placeholder="名前・キーワードで検索…" aria-label="名前・キーワードで検索" oninput="applyFilters()">
+      <button type="button" class="search-clear" id="searchClear" onclick="clearSearch()" aria-label="入力した文字を消す">×</button>
+    </div>
 
     <!-- ソートボタン -->
     <div class="sort-wrap" id="sortWrap">
@@ -851,7 +863,7 @@ body { line-height: 1.75; letter-spacing: .02em; }
 <div class="view" id="viewMap">
   <div class="map-wrap" id="mapWrap">
     <div class="map-canvas" id="mapCanvas"></div>
-    <div class="map-hint">ドラッグで移動　/　スクロールで拡大縮小</div>
+    <div class="map-hint"><span class="hint-mouse">ドラッグで移動　/　スクロールで拡大縮小</span><span class="hint-touch">指1本で移動　/　指2本で拡大縮小</span></div>
     <div class="map-count" id="mapCount"></div>
     <div class="zoom-ctrl">
       <button class="zoom-btn" id="reformBtn" onclick="reformLayout()" title="表示中のメンバーで再配置" aria-label="再形成" style="font-size:16px;">↻</button>
@@ -1360,6 +1372,8 @@ function setSort(key, dir) {
   document.getElementById("sortBtn").innerHTML = `↕ ${labels[key+"-"+dir]}`;
   document.getElementById("sortBtn").classList.add("active");
   document.getElementById("sortDropdown").classList.remove("open");
+  localStorage.setItem("sortKey", key);
+  localStorage.setItem("sortDir", dir);
   applyFilters();
 }
 
@@ -1399,6 +1413,12 @@ function sortMembers(arr) {
 }
  
 // ---- フィルター＆ソート適用 ----
+function clearSearch() {
+  const input = document.getElementById("searchInput");
+  input.value = "";
+  applyFilters();
+  input.focus();
+}
 function applyFilters() {
   const q = document.getElementById("searchInput").value.toLowerCase();
   filteredMembers = allMembers.filter(m => {
@@ -1610,7 +1630,7 @@ function renderMap() {
 
   if (!mapInitialized) {
     const wrap = document.getElementById("mapWrap");
-    if (wrap.offsetWidth > 0 && wrap.offsetHeight > 0) {
+    if (filteredMembers.length && wrap.offsetWidth > 0 && wrap.offsetHeight > 0) { // 読み込み前（0人）には合わせない
       fitToCluster();
       mapInitialized = true;
     }
@@ -1744,25 +1764,47 @@ window.addEventListener("mousemove", e => {
   mapLastX = e.clientX; mapLastY = e.clientY;
   applyMapTransform();
 });
-mapWrap.addEventListener("touchstart", e => { if(e.touches.length===1){ mapDragging=true; mapLastX=e.touches[0].clientX; mapLastY=e.touches[0].clientY; }},{passive:true});
-mapWrap.addEventListener("touchend", () => { mapDragging=false; });
+// 指の操作：1本で移動、2本で拡大・縮小（2本の指の真ん中を中心に、マップの中だけを動かす）
+let mapTouch = null; // 前の瞬間の { 指の数, 真ん中の位置, 指の間の長さ }
+function readMapTouch(e) {
+  // 2本の指が別々のメンバーの上にあっても数えられるよう、マップの中の指を全部見る
+  const t = [...e.touches].filter(p => mapWrap.contains(p.target)).slice(0, 2);
+  if (!t.length) return null;
+  const rect = mapWrap.getBoundingClientRect();
+  const x = t.reduce((n, p) => n + p.clientX, 0) / t.length - rect.left;
+  const y = t.reduce((n, p) => n + p.clientY, 0) / t.length - rect.top;
+  const dist = t.length === 2 ? Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) : 0;
+  return { count: t.length, x, y, dist };
+}
+// 指が増えた・減ったときは、そこから測り直す（マップが飛ばないように）
+["touchstart", "touchend", "touchcancel"].forEach(type =>
+  mapWrap.addEventListener(type, e => { mapTouch = readMapTouch(e); }, { passive: true }));
 mapWrap.addEventListener("touchmove", e => {
-  if (!mapDragging || e.touches.length!==1) return;
-  mapPanX += e.touches[0].clientX - mapLastX; mapPanY += e.touches[0].clientY - mapLastY;
-  mapLastX = e.touches[0].clientX; mapLastY = e.touches[0].clientY;
-  applyMapTransform();
-},{passive:true});
- 
+  if (e.cancelable) e.preventDefault(); // ブラウザそのものの拡大・スクロールを止める
+  const now = readMapTouch(e);
+  if (now && mapTouch && now.count === mapTouch.count) {
+    const ns = now.dist && mapTouch.dist ? Math.max(0.15, Math.min(3, mapScale * now.dist / mapTouch.dist)) : mapScale;
+    mapPanX = now.x - (mapTouch.x - mapPanX) * (ns / mapScale);
+    mapPanY = now.y - (mapTouch.y - mapPanY) * (ns / mapScale);
+    mapScale = ns;
+    applyMapTransform();
+  }
+  mapTouch = now;
+}, { passive: false });
+// iPhone の Safari は、2本指の拡大を別の合図でも知らせてくるので、それも止める
+mapWrap.addEventListener("gesturestart", e => e.preventDefault());
+
 // ---- タブ切り替え ----
 function switchTab(tab) {
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById("tab" + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add("active");
   document.getElementById("view" + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add("active");
+  localStorage.setItem("activeTab", tab);
 
   // マップタブが表示された時点で、まだ中心合わせができていなければ実施する
   // （合言葉の画面の裏に隠れているあいだは大きさが0なので、しない。一覧を出したときに合わせる）
-  if (tab === "map" && !mapInitialized && document.getElementById("mapWrap").offsetWidth > 0) {
+  if (tab === "map" && !mapInitialized && filteredMembers.length && document.getElementById("mapWrap").offsetWidth > 0) {
     fitToCluster();
     mapInitialized = true;
   }
@@ -2251,8 +2293,12 @@ function toggleTheme() {
       if (btn) btn.textContent = icon;
     });
   }
-  // 表示の切り替えと並び順は覚えない。開いたときは、いつもカード表示・入会順（新しい順）
-  setSort("joined", "desc");
+  // カード／マップと並び順は、その端末で最後に使ったものにする。初めての端末では、カード表示・入会順（新しい順）
+  const savedTab = localStorage.getItem("activeTab");
+  switchTab(savedTab === "map" ? "map" : "card");
+  const savedKey = localStorage.getItem("sortKey"), savedDir = localStorage.getItem("sortDir");
+  if (document.getElementById(`sort-${savedKey}-${savedDir}`)) setSort(savedKey, savedDir);
+  else setSort("joined", "desc");
 })();
 
 fetchData();
