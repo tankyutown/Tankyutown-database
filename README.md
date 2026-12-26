@@ -12,6 +12,7 @@
 | `tests/member_directory.test.js` | GAS の処理の確認（`node tests/member_directory.test.js`） |
 | `vendor/qrcode.js` | QRコードを作る部品（qrcode-generator 2.0.4、MITライセンス）。もらったまま置いているので、書き換えない |
 | `images/` | 左上のアイコン（Qたん）、タブのアイコン、iPhone の「ホーム画面に追加」のアイコン（探究者DB だけ。`apple-touch-icon.png` は白い背景、`apple-touch-icon-dark.png` は黒い背景で、端末がダークのときに使う。追加したときの設定で決まり、後から自動では変わらない。180×180）。Googleドライブの画像に頼らず、リポジトリに置く |
+| `app.webmanifest` | スマホの「ホーム画面に追加」で、アプリのように開くための設定（名前・開き方・Android のアイコン `images/app-icon-*.png`。`maskable` は機種ごとに丸や四角に切り抜かれるので余白が広い）。iPhone のアイコンは `apple-touch-icon` のほうが使われる |
 
 ## データの流れ
 

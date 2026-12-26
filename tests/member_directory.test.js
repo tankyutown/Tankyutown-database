@@ -185,5 +185,15 @@ console.log('gas member_directory: OK', keys.length, 'columns');
     const png = fs.readFileSync(`${__dirname}/../images/${name}.png`);
     assert.deepStrictEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [180, 180, 2]);
   }
+
+  // アプリのように開く設定：iPhone・Android 共通。書いてあるアイコンが、書いてある大きさで置いてある
+  assert.ok(html.includes('<link rel="manifest" href="app.webmanifest">'));
+  const app = JSON.parse(fs.readFileSync(__dirname + '/../app.webmanifest', 'utf8'));
+  assert.deepStrictEqual([app.name, app.display, app.start_url, app.scope], ['探究者DB', 'standalone', './', './']);
+  for (const icon of app.icons) {
+    const png = fs.readFileSync(__dirname + '/../' + icon.src);
+    assert.strictEqual(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes);
+  }
+  assert.deepStrictEqual(app.icons.map(i => i.sizes + i.purpose), ['192x192any', '512x512any', '512x512maskable']);
   console.log('home screen icon OK');
 })().catch((e) => { console.error(e); process.exit(1); });

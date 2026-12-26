@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>探究者DB</title>
 <link rel="icon" type="image/png" href="images/favicon.png">
-<!-- iPhone の「ホーム画面に追加」のアイコンと名前 -->
+<!-- スマホの「ホーム画面に追加」。アプリのように開く設定（名前・開き方・Android のアイコン）は app.webmanifest -->
+<link rel="manifest" href="app.webmanifest">
+<meta name="theme-color" id="themeColor" content="#FFFFFF">
+<!-- iPhone のアイコンと名前 -->
 <link rel="apple-touch-icon" id="touchIcon" href="images/apple-touch-icon.png">
 <script>
 // 端末がダークのときは黒い背景のアイコンにする（ページの🌙ではなく、端末の設定で決める）。
@@ -2302,6 +2305,7 @@ function getSystemTheme() {
 // メニューには、押すとどうなるかを書く
 function updateThemeLabel(theme) {
   const dark = theme === "dark";
+  document.getElementById("themeColor").content = dark ? "#2A2200" : "#FFFFFF"; // アプリのように開いたときの、画面のいちばん上の色（ヘッダーと同じ）
   document.getElementById("themeToggle").innerHTML = `<span aria-hidden="true">${dark ? "☀️" : "🌙"}</span>${dark ? "ライトモード" : "ダークモード"}`;
 }
 function applyTheme(theme) {

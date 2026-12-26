@@ -42,6 +42,7 @@ td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white
 th{position:sticky;top:0;background:var(--card)}
 figure{margin:0}figure img{width:100%;display:block;border-radius:14px;border:1px solid var(--line)}figcaption{font-size:14px;color:var(--sub);padding:8px 2px}
 form[hidden],header[hidden]{display:none}
+@media(display-mode:standalone){#gate{min-height:calc(100dvh - 44px)!important}}
 #gate{display:flex;min-height:100vh;min-height:100dvh;padding:32px 24px}#gate[hidden]{display:none}
 .gate-in{margin:auto;width:100%;max-width:340px;text-align:center}.gate-in img{width:84px;height:84px;border-radius:50%}
 .gate-in h1{font-size:24px;font-weight:700;letter-spacing:.1em;margin:12px 0 4px}.gate-lead{margin:0;font-size:14px;color:var(--sub)}
@@ -49,6 +50,8 @@ form[hidden],header[hidden]{display:none}
 .field{position:relative}.field input{width:100%;min-height:50px;padding:12px 64px 12px 16px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .field input:focus{outline:none;border-color:#F8CA3F;box-shadow:0 0 0 3px rgb(248 202 63/.3)}
 #peek{position:absolute;top:0;right:0;height:100%;padding:0 16px;font:inherit;font-size:13px;font-weight:700;color:var(--c1);background:none;border:0;cursor:pointer}
+/* アプリのように開いたとき（ホーム画面から）は、ブラウザの「戻る」が無いので、探究者DB にもどるリンクを出す */
+.back{display:none}@media(display-mode:standalone){.back{display:flex;align-items:center;min-height:44px;width:max-content;padding:0 16px;font-size:14px;font-weight:700;color:var(--c1);text-decoration:none}}
 #msg{margin:6px 0 0;text-align:left;font-size:13px;color:light-dark(#b3261e,#ff9c8f)}#msg:empty{display:none}#msg.wait{color:var(--sub)}
 #gate .go{width:100%;min-height:48px;margin-top:14px;border:1px solid light-dark(#F8CA3F,#8a6d0c);border-radius:12px;background:light-dark(#FFF3C9,#3b2f00);color:light-dark(#7a4a00,#F5E8C0)}
 .go,.save{min-height:44px;border:0;border-radius:999px;background:#F8CA3F;color:#3D3420;font-size:15px;font-weight:700;padding:0 22px;cursor:pointer}.go:disabled{opacity:.5}
@@ -59,6 +62,7 @@ footer{max-width:1072px;margin:auto;padding:8px 16px 48px;font-size:13px;color:v
 </style>
 </head>
 <body>
+<a class="back" href="./">← 探究者DBにもどる</a>
 <header id="head" hidden><div class="in"><div class="top"><img id="qtan" alt="" src="images/qtan-icon.png"><div><h1>探究タウンの統計</h1><p id="asof">運営用のページです</p></div></div>
 <div class="kpis" id="kpis"></div></div></header>
 <!-- 合言葉の画面。探究者DB（index.html）の入口と同じ見た目。何のページかは、合言葉が合うまで書かない -->
