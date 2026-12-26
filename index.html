@@ -506,6 +506,10 @@ body {
   transition: opacity 0.15s;
 }
 .room-btn:hover { opacity: 0.85; }
+/* メンバールームのQRコード。ダークモードでも読み取れるよう、QRの部分はいつも白地に黒 */
+.popup-qr { display: flex; align-items: center; gap: 12px; margin: 0 0 1rem; }
+.popup-qr canvas { flex-shrink: 0; width: 132px; height: 132px; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); image-rendering: pixelated; }
+.popup-qr-text { font-size: 12px; line-height: 1.6; color: var(--text-muted); }
 /* 1on1のお誘い（gas/one_on_one.gs は tankyutown/Tankyutown にある） */
 .ooo-open { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-light); border: 1px solid var(--accent-mid); padding: 7px 14px; border-radius: var(--radius-pill); cursor: pointer; }
 .ooo-panel { display: none; margin: 0 0 1rem; padding: 12px; border: 1px solid var(--accent-mid); border-radius: var(--radius); background: var(--accent-light); font-size: 13px; color: var(--text); }
@@ -776,6 +780,7 @@ body { line-height: 1.75; letter-spacing: .02em; }
     </div>
     <div class="popup-room" id="pRoom"></div>
     <div class="ooo-panel" id="oooPanel"></div>
+    <div class="popup-qr" id="pQr"></div>
     <div class="popup-section"><div class="popup-label">入会日</div><div class="popup-value" id="pJoined"></div></div>
     <div class="popup-section"><div class="popup-label">主な活動地域 / 誕生日 / MBTI</div><div class="popup-value" id="pBasic"></div></div>
     <div class="popup-section"><div class="popup-label">職業・取組</div><div class="popup-value" id="pWork"></div></div>
@@ -788,6 +793,7 @@ body { line-height: 1.75; letter-spacing: .02em; }
   </div>
 </div>
 
+<script src="vendor/qrcode.js"></script>
 <script>
 // Sheetsのヘッダー名 → ページ内で使う項目名の対応
 // ヘッダー名はSpreadsheet1行目の表記と完全に一致させること
@@ -1721,6 +1727,7 @@ function openPopup(m) {
   });
   renderRoomButton(m);
   renderOneOnOneButton(m);
+  renderRoomQr(m);
   renderInterviewSection(m);
   const overlay = document.getElementById("overlay");
   const popup = document.getElementById("popup");
@@ -1747,6 +1754,37 @@ function renderRoomButton(m) {
   a.rel = "noopener noreferrer";
   a.textContent = "💬 メンバールームを開く";
   pRoom.appendChild(a);
+}
+// メンバールームのQRコード。開いたときに、この端末の中で作る（リンクを外部のQR作成サービスに送らない）
+function renderRoomQr(m) {
+  const pQr = document.getElementById("pQr");
+  pQr.innerHTML = "";
+  const url = roomUrl(m.room);
+  pQr.style.display = "none";
+  if (!url || typeof qrcode !== "function") return; // リンクが無い人・部品が読み込めないときは出さない
+  const qr = qrcode(0, "M"); // 0 = 文字の長さに合わせて大きさを自動で決める
+  qr.addData(url);
+  qr.make();
+  const n = qr.getModuleCount();
+  const cell = 8, quiet = 4; // まわりの余白は4マス（QRコードの決まり）
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = (n + quiet * 2) * cell;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "メンバールームのQRコード");
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#000";
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (qr.isDark(y, x)) ctx.fillRect((x + quiet) * cell, (y + quiet) * cell, cell, cell);
+    }
+  }
+  const text = document.createElement("div");
+  text.className = "popup-qr-text";
+  text.textContent = "スマホのカメラで読み取ると、Discordのメンバールームが開きます。";
+  pQr.append(canvas, text);
+  pQr.style.display = "";
 }
 function roomUrl(value) {
   let url;

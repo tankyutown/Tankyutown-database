@@ -75,3 +75,27 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   assert.deepStrictEqual(JSON.parse(g.doGet({ parameter: { page: 'members', pass: 'ちがう合言葉です' } }).text), { error: 'wrong_passphrase' });
   console.log('gas member_directory: passphrase OK');
 }
+
+// メンバールームのQRコード：Discord のリンクのときだけ作る。部品（vendor/qrcode.js）が読み込まれていること
+{
+  assert.ok(html.includes('<script src="vendor/qrcode.js"></script>'));
+  const lib = fs.readFileSync(__dirname + '/../vendor/qrcode.js', 'utf8');
+  const code = html.match(/function renderRoomQr\(m\) \{[\s\S]*?\n\}\n/)[0] + html.match(/function roomUrl\(value\) \{[\s\S]*?\n\}\n/)[0];
+  const draw = (room, lib_) => {
+    const el = () => ({ style: {}, children: [], setAttribute() {}, append(...c) { this.children.push(...c); }, getContext: () => ({ fillRect() {} }) });
+    const box = el();
+    const document = { getElementById: () => box, createElement: el };
+    new Function('document', lib_ + ';' + code + '; return renderRoomQr;')(document)({ room });
+    return box;
+  };
+  const ok = draw('https://discord.com/channels/111111111111111111/222222222222222222', lib);
+  assert.strictEqual(ok.style.display, '');
+  assert.strictEqual(ok.children.length, 2);
+  for (const bad of ['', undefined, 'javascript:alert(1)', 'https://example.com/x']) {
+    const box = draw(bad, lib);
+    assert.strictEqual(box.style.display, 'none');
+    assert.strictEqual(box.children.length, 0);
+  }
+  assert.strictEqual(draw('https://discord.com/channels/1/2', '').children.length, 0);   // 部品が無くてもエラーにしない
+  console.log('index.html: QR OK');
+}

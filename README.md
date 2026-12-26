@@ -9,6 +9,7 @@
 | `stats.html` | 運営用の統計サイト（https://tankyutown.github.io/Tankyutown-database/stats.html ）。メンバー向けのページからはリンクしない |
 | `gas/member_directory.gs` | データを渡す GAS（Apps Script のファイル `member_directory`）の**控え**。変えたら Apps Script に貼り替える |
 | `tests/member_directory.test.js` | GAS の処理の確認（`node tests/member_directory.test.js`） |
+| `vendor/qrcode.js` | QRコードを作る部品（qrcode-generator 2.0.4、MITライセンス）。もらったまま置いているので、書き換えない |
 | `images/` | 左上のアイコン（Qたん）とタブのアイコン。Googleドライブの画像に頼らず、リポジトリに置く |
 
 ## データの流れ
@@ -39,6 +40,7 @@
 - **並び替え** … 入会順は「会員番号」、探究ネーム順は「読み仮名」（空なら探究ネーム）で並べる。この2列は並び替えにだけ使い、画面には出さない。誕生日順では、空欄や読めない書き方の人は、どちらの向きでも末尾に出す。
 - **世代タグ** … 探究者DBの「世代タグ」列（例：🏫高校生）を、カードと詳細の名前の下に小さく表示する。空欄の人は何も出さない。
 - **メンバールームのボタン** … 探究者DBの `thread_url` 列（Discordのツールがメンバールームを作るときに書き込む）にリンクがある人だけ、詳細のポップアップの名前の下に「💬 メンバールームを開く」ボタンを出す（カードには出さない）。`https://discord.com/…` のリンクだけをボタンにする。
+- **メンバールームのQRコード** … ボタンと同じリンクから、ポップアップを開いたときにその端末の中で作る（画像の保存や作り直しは要らない。リンクを外部のQR作成サービスに送らない）。`thread_url` が空の人には出さない。ダークモードでも白地に黒のまま（読み取れなくなるため）。
 - **スマホのポップアップ** … 幅600px以下では画面の下から出し、高さを画面の78%までにして、上に暗い余白を必ず残す（そこをタップすると閉じる）。閉じるボタンはスクロールしても右上に残る。スマホの「戻る」やEscキーでも閉じる。
 - **休会・退会の印を変える** … `gas/member_directory.gs`・`index.html` の `INACTIVE_MARKS` と、
   Discordのツール（tankyutown/Tankyutown の `member_room/member_room.py` の `WITHDRAWN_MARKS`・`LEAVE_MARKS`）を全部直す。
