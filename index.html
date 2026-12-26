@@ -336,7 +336,7 @@ body {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  overflow: hidden;
+  position: relative;
   background: var(--accent-light);
   border: 2px solid var(--accent-mid);
   display: flex;
@@ -347,7 +347,10 @@ body {
   color: var(--accent);
   flex-shrink: 0;
 }
-.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+/* 新メンバーの🔰。アイコンの左上に少し重ねる */
+.avatar-new { position: absolute; top: -5px; left: -6px; font-size: 18px; line-height: 1; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); pointer-events: none; }
+.map-node .avatar-new, .popup-avatar .avatar-new { font-size: 16px; }
 .card-info, .card-names, .card-labels { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
 .card-name { font-size: 13px; font-weight: 500; color: var(--text); text-align: center; }
 .card-tanq { font-size: 11px; color: var(--text-muted); text-align: center; }
@@ -741,19 +744,25 @@ body { line-height: 1.75; letter-spacing: .02em; }
 .ooo-btns button, .ooo-btns a { border-color: var(--border); color: var(--text); }
 .theme-toggle { border-color: var(--border); background: var(--surface); border-radius: var(--radius-pill); }
 
-/* スマホのカード：1人を横長の1枚にし、左にアイコン、右に名前とタグを並べる */
+/* スマホのカード：横に2人ずつ。1人のカードの中は、左にアイコン、右に名前とタグを並べる */
 @media (max-width: 600px) {
-  .card-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .member-card { flex-direction: row; gap: 12px; padding: 10px 14px 10px 12px; border-top: 1px solid var(--border); border-left: 4px solid var(--yellow); }
-  .member-card:hover { border-top-color: var(--border); border-left-color: var(--yellow); }
-  .member-card .avatar { width: 52px; height: 52px; font-size: 16px; }
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .member-card { flex-direction: row; align-items: flex-start; gap: 8px; padding: 10px 8px; }
+  .member-card .avatar { width: 44px; height: 44px; font-size: 14px; }
+  .member-card .avatar-new { top: -6px; left: -5px; font-size: 15px; }
   .card-info { flex: 1; min-width: 0; align-items: flex-start; }
-  .card-names { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-  .card-name { font-size: 15px; }
+  .card-names { align-items: flex-start; gap: 0; }
+  .card-name { font-size: 14px; line-height: 1.4; letter-spacing: .02em; }
   .card-name, .card-tanq { text-align: left; overflow-wrap: anywhere; }
   .card-labels { flex-direction: row; flex-wrap: wrap; }
+  .card-gen { padding: 0 6px; white-space: normal; }
+  .mini-tag { line-height: 1.5; overflow-wrap: anywhere; }
   .card-labels:not(:has(.card-gen, .mini-tag)) { display: none; }
   .card-tags { display: contents; }
+}
+@media (max-width: 350px) {
+  .member-card { gap: 6px; padding: 8px 6px; }
+  .member-card .avatar { width: 36px; height: 36px; font-size: 12px; }
 }
 </style>
 </head>
@@ -911,6 +920,7 @@ const FIELD_MAP = {
   "探究したいこと・やってみたいこと": "tankyuu",
   "皆へ一言":  "msg",
   "探究タグ":  "tags",
+  "新メンバータグ": "newMember", // 例：🔰新メンバー（アイコンの左上に🔰を付ける。言葉は出さない）
   "世代タグ":  "gen",       // 例：🏫高校生（カードと詳細に表示）
   "写真URL":  "photo",
   "emoji":    "emoji",     // メンバールームの絵文字（1on1のお誘いの「あなたの探究ネーム」の一覧に使う）
@@ -1350,8 +1360,6 @@ function setSort(key, dir) {
   document.getElementById("sortBtn").innerHTML = `↕ ${labels[key+"-"+dir]}`;
   document.getElementById("sortBtn").classList.add("active");
   document.getElementById("sortDropdown").classList.remove("open");
-  localStorage.setItem("sortKey", key);
-  localStorage.setItem("sortDir", dir);
   applyFilters();
 }
 
@@ -1413,10 +1421,19 @@ function makeAvatar(m, cls="") {
     const img = document.createElement("img");
     img.src = m.photo;
     img.alt = m.name;
-    img.onerror = () => { div.innerHTML = ""; div.textContent = initials(m.name); };
+    img.onerror = () => { img.replaceWith(initials(m.name)); };
     div.appendChild(img);
   } else {
     div.textContent = initials(m.name);
+  }
+  // 「新メンバータグ」列に何か書かれている人（Discordのツールが、入会から3か月のあいだ毎朝記入する）
+  if (m.newMember) {
+    const mark = document.createElement("span");
+    mark.className = "avatar-new";
+    mark.textContent = "🔰";
+    mark.setAttribute("role", "img");
+    mark.setAttribute("aria-label", "新メンバー");
+    div.appendChild(mark);
   }
   return div;
 }
@@ -1742,7 +1759,6 @@ function switchTab(tab) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById("tab" + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add("active");
   document.getElementById("view" + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add("active");
-  localStorage.setItem("activeTab", tab);
 
   // マップタブが表示された時点で、まだ中心合わせができていなければ実施する
   // （合言葉の画面の裏に隠れているあいだは大きさが0なので、しない。一覧を出したときに合わせる）
@@ -2235,17 +2251,8 @@ function toggleTheme() {
       if (btn) btn.textContent = icon;
     });
   }
-  // タブ
-  const savedTab = localStorage.getItem("activeTab");
-  if (savedTab === "card" || savedTab === "map") switchTab(savedTab);
-  // ソート
-  const savedKey = localStorage.getItem("sortKey");
-  const savedDir = localStorage.getItem("sortDir");
-  if (savedKey && savedDir) {
-    setSort(savedKey, savedDir);
-  } else {
-    setSort("joined", "desc");
-  }
+  // 表示の切り替えと並び順は覚えない。開いたときは、いつもカード表示・入会順（新しい順）
+  setSort("joined", "desc");
 })();
 
 fetchData();
