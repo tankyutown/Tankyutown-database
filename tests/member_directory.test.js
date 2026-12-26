@@ -76,26 +76,43 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   console.log('gas member_directory: passphrase OK');
 }
 
-// メンバールームのQRコード：Discord のリンクのときだけ作る。部品（vendor/qrcode.js）が読み込まれていること
+// 詳細のボタンと、人に見せる用の画面
 {
   assert.ok(html.includes('<script src="vendor/qrcode.js"></script>'));
   const lib = fs.readFileSync(__dirname + '/../vendor/qrcode.js', 'utf8');
-  const code = html.match(/function renderRoomQr\(m\) \{[\s\S]*?\n\}\n/)[0] + html.match(/function roomUrl\(value\) \{[\s\S]*?\n\}\n/)[0];
-  const draw = (room, lib_) => {
-    const el = () => ({ style: {}, children: [], setAttribute() {}, append(...c) { this.children.push(...c); }, getContext: () => ({ fillRect() {} }) });
-    const box = el();
-    const document = { getElementById: () => box, createElement: el };
-    new Function('document', lib_ + ';' + code + '; return renderRoomQr;')(document)({ room });
-    return box;
+  const fn = (name) => html.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n\\}\\n'))[0];
+  const code = ['makeActionButton', 'renderRoomButton', 'openShowView', 'makeQrCanvas', 'roomUrl', 'escapeHtml'].map(fn).join('');
+  const setup = (lib_) => {
+    const el = () => ({ style: {}, children: [], classList: { add() {} }, focus() {}, setAttribute() {},
+      append(...c) { this.children.push(...c); }, appendChild(c) { this.children.push(c); }, getContext: () => ({ fillRect() {} }) });
+    const byId = {};
+    const document = { getElementById: (id) => byId[id] || (byId[id] = el()), createElement: el };
+    const history = { state: null, pushState() {} };
+    const render = new Function('document', 'history', lib_ + ';' + code + '; return renderRoomButton;')(document, history);
+    return { byId, render };
   };
-  const ok = draw('https://discord.com/channels/111111111111111111/222222222222222222', lib);
-  assert.strictEqual(ok.style.display, '');
-  assert.strictEqual(ok.children.length, 2);
+  const labels = (t) => t.byId.pRoom.children.map(b => b.children[1].textContent);
+  const room = 'https://discord.com/channels/111111111111111111/222222222222222222';
+  const m = { room, tanq: 'たんきゅう', name: 'ほんみょう', birthday: '2010-01-02', gen: '🏫高校生', tags: ['宇宙', '<b>'] };
+  const t = setup(lib);
+  t.render(m);
+  assert.deepStrictEqual(labels(t), ['QRコードを表示', 'メンバールームへ']);
+  // 見せる用の画面に出すのは、探究ネーム・探究タグ・QRコードだけ
+  t.byId.pRoom.children[0].onclick();
+  assert.strictEqual(t.byId.showName.textContent, 'たんきゅう');
+  assert.strictEqual(t.byId.showQr.children.length, 1);
+  assert.ok(t.byId.showTags.innerHTML.includes('&lt;b&gt;'));
+  const shown = t.byId.showName.textContent + t.byId.showTags.innerHTML;
+  for (const secret of [m.name, m.birthday, m.gen]) assert.ok(!shown.includes(secret));
+  // Discord 以外のリンクでは、どちらのボタンも出さない
   for (const bad of ['', undefined, 'javascript:alert(1)', 'https://example.com/x']) {
-    const box = draw(bad, lib);
-    assert.strictEqual(box.style.display, 'none');
-    assert.strictEqual(box.children.length, 0);
+    const x = setup(lib);
+    x.render({ ...m, room: bad });
+    assert.strictEqual(x.byId.pRoom.children.length, 0);
   }
-  assert.strictEqual(draw('https://discord.com/channels/1/2', '').children.length, 0);   // 部品が無くてもエラーにしない
-  console.log('index.html: QR OK');
+  // QRコードの部品が無くても、メンバールームのボタンは出る
+  const y = setup('');
+  y.render(m);
+  assert.deepStrictEqual(labels(y), ['メンバールームへ']);
+  console.log('index.html: buttons / QR OK');
 }

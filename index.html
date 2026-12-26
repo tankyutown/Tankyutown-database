@@ -47,6 +47,9 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
   --on-yellow: #3D3420;    /* イエローの上の文字色 */
   --blue: #306AA7;         /* 探究タグの文字色：ブルー（LP のラベルと同じ） */
   --blue-soft: #EEF5FB;    /* 探究タグの背景：ライトブルー */
+  --brown-soft: #FBECDD;   /* 1on1のボタンの背景：ブラウンの薄い版 */
+  --brown-line: #E3B78E;   /* 1on1のボタンの枠線 */
+  --brown-text: #8F4A0E;   /* 1on1のボタンの文字色 */
   --band: #FFF8DC;         /* 帯の背景：ライトイエロー（LP の帯と同じ） */
   --shadow: 0 10px 26px rgba(119, 91, 38, .10);
   --font-main: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
@@ -78,6 +81,9 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
     --on-yellow: #2A2200;
     --blue: #8DB8E0;
     --blue-soft: #1F2A36;
+    --brown-soft: #38271A;
+    --brown-line: #6E4A2C;
+    --brown-text: #EDB98A;
     --band: #262000;
     --shadow: none;
   }
@@ -100,6 +106,9 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
   --on-yellow: #2A2200;
   --blue: #8DB8E0;
   --blue-soft: #1F2A36;
+  --brown-soft: #38271A;
+  --brown-line: #6E4A2C;
+  --brown-text: #EDB98A;
   --band: #262000;
   --shadow: none;
 }
@@ -121,6 +130,9 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
   --on-yellow: #3D3420;    /* イエローの上の文字色 */
   --blue: #306AA7;         /* 探究タグの文字色：ブルー（LP のラベルと同じ） */
   --blue-soft: #EEF5FB;    /* 探究タグの背景：ライトブルー */
+  --brown-soft: #FBECDD;   /* 1on1のボタンの背景：ブラウンの薄い版 */
+  --brown-line: #E3B78E;   /* 1on1のボタンの枠線 */
+  --brown-text: #8F4A0E;   /* 1on1のボタンの文字色 */
   --band: #FFF8DC;         /* 帯の背景：ライトイエロー（LP の帯と同じ） */
   --shadow: 0 10px 26px rgba(119, 91, 38, .10);
 }
@@ -496,22 +508,32 @@ body {
 .popup-copy-img:hover { background: var(--accent-light); border-color: var(--accent-mid); color: var(--accent); }
 .popup-copy-img.copied { background: var(--accent-light); border-color: var(--accent-mid); color: var(--accent); }
 .popup-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; padding-right: 76px; }
-/* メンバールーム（Discord）へのボタン */
-.popup-room { margin: -0.25rem 0 1rem; }
-.room-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 13px; font-weight: 700; text-decoration: none;
-  color: #fff; background: var(--accent);
-  padding: 8px 16px; border-radius: var(--radius-pill);
-  transition: opacity 0.15s;
+/* 詳細の上に並べる3つのボタン（QRコードを表示・メンバールームへ・1on1に誘う）。色はLPのイエロー・ブルー・ブラウンの薄い版 */
+.popup-room { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 1rem; }
+.act-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 58px; padding: 7px 4px; font: inherit; font-size: 12px; font-weight: 700; line-height: 1.4; letter-spacing: 0;
+  text-align: center; text-decoration: none; cursor: pointer;
+  border: 1px solid; border-radius: 12px; transition: filter 0.15s;
 }
-.room-btn:hover { opacity: 0.85; }
-/* メンバールームのQRコード。ダークモードでも読み取れるよう、QRの部分はいつも白地に黒 */
-.popup-qr { display: flex; align-items: center; gap: 12px; margin: 0 0 1rem; }
-.popup-qr canvas { flex-shrink: 0; width: 132px; height: 132px; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); image-rendering: pixelated; }
-.popup-qr-text { font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+.act-btn .act-icon { font-size: 17px; line-height: 1.2; }
+.act-btn:hover { filter: brightness(0.97); }
+.act-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.act-qr { background: var(--accent-light); border-color: var(--accent-mid); color: var(--tag-text); }
+.act-room { background: var(--blue-soft); border-color: color-mix(in srgb, var(--blue) 45%, var(--surface)); color: var(--blue); }
+.act-ooo { background: var(--brown-soft); border-color: var(--brown-line); color: var(--brown-text); }
+/* 人に見せる用の画面（画面いっぱい）。探究ネーム・探究タグ・QRコードだけを出し、本名・誕生日などは出さない */
+.show-view { position: fixed; inset: 0; z-index: 300; display: none; overflow-y: auto; background: var(--bg); padding: 64px 20px 32px; }
+.show-view.show { display: flex; }
+.show-inner { margin: auto; width: 100%; max-width: 420px; text-align: center; }
+.show-name { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.4; letter-spacing: .05em; color: var(--text); overflow-wrap: anywhere; }
+.show-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 20px; }
+.show-tags .popup-tag { font-size: 13px; padding: 4px 12px; }
+/* ダークモードでも読み取れるよう、QRコードはいつも白地に黒 */
+.show-qr canvas { display: block; margin: 0 auto; width: min(72vw, 48vh, 300px); min-width: 180px; height: auto; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); image-rendering: pixelated; }
+.show-note { margin-top: 16px; font-size: 13px; color: var(--text-muted); }
+.show-close { position: fixed; top: 16px; right: 16px; padding: 8px 16px; font: inherit; font-size: 13px; font-weight: 700; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-pill); cursor: pointer; }
 /* 1on1のお誘い（gas/one_on_one.gs は tankyutown/Tankyutown にある） */
-.ooo-open { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-light); border: 1px solid var(--accent-mid); padding: 7px 14px; border-radius: var(--radius-pill); cursor: pointer; }
 .ooo-panel { display: none; margin: 0 0 1rem; padding: 12px; border: 1px solid var(--accent-mid); border-radius: var(--radius); background: var(--accent-light); font-size: 13px; color: var(--text); }
 .ooo-panel.show { display: block; }
 .ooo-panel label { display: block; font-size: 11px; font-weight: 700; color: var(--accent); margin: 8px 0 2px; }
@@ -681,11 +703,9 @@ body { line-height: 1.75; letter-spacing: .02em; }
 .popup-name { font-size: 18px; }
 .popup-label { font-family: var(--font-display); color: var(--accent); letter-spacing: .09em; font-size: 11px; }
 .popup-close, .popup-copy-img { background: var(--surface); border-color: var(--border); }
-.room-btn, .ooo-btns .ooo-main, .pass-gate button { background: var(--yellow); color: var(--on-yellow); border-color: var(--yellow);
+.ooo-btns .ooo-main, .pass-gate button { background: var(--yellow); color: var(--on-yellow); border-color: var(--yellow);
   font-weight: 800; box-shadow: 0 6px 16px color-mix(in srgb, var(--yellow) 35%, transparent); }
-.room-btn:hover, .ooo-btns .ooo-main:hover, .pass-gate button:hover { transform: translateY(-1px); opacity: 1; }
-.ooo-open { background: var(--surface); border-color: var(--border); color: var(--text); }
-.ooo-open:hover { border-color: var(--yellow); }
+.ooo-btns .ooo-main:hover, .pass-gate button:hover { transform: translateY(-1px); opacity: 1; }
 .ooo-panel { background: var(--band); border: none; border-radius: var(--radius); }
 .ooo-panel label { font-family: var(--font-display); color: var(--accent); letter-spacing: .06em; }
 .ooo-btns button, .ooo-btns a { border-color: var(--border); color: var(--text); }
@@ -780,7 +800,6 @@ body { line-height: 1.75; letter-spacing: .02em; }
     </div>
     <div class="popup-room" id="pRoom"></div>
     <div class="ooo-panel" id="oooPanel"></div>
-    <div class="popup-qr" id="pQr"></div>
     <div class="popup-section"><div class="popup-label">入会日</div><div class="popup-value" id="pJoined"></div></div>
     <div class="popup-section"><div class="popup-label">主な活動地域 / 誕生日 / MBTI</div><div class="popup-value" id="pBasic"></div></div>
     <div class="popup-section"><div class="popup-label">職業・取組</div><div class="popup-value" id="pWork"></div></div>
@@ -790,6 +809,16 @@ body { line-height: 1.75; letter-spacing: .02em; }
     <div class="popup-section"><div class="popup-label">探究タグ</div><div class="popup-tags" id="pInterestTags"></div></div>
     <div class="popup-section"><div class="popup-label">SNS</div><div class="popup-sns" id="pSns"></div></div>
     <div id="pInterviewSection"></div>
+  </div>
+</div>
+
+<div class="show-view" id="showView" role="dialog" aria-modal="true" aria-label="人に見せる用の画面">
+  <button class="show-close" id="showClose" onclick="closeShowView()">× 閉じる</button>
+  <div class="show-inner">
+    <div class="show-name" id="showName"></div>
+    <div class="show-tags" id="showTags"></div>
+    <div class="show-qr" id="showQr"></div>
+    <div class="show-note">スマホのカメラで読み取ると、<br>Discordのメンバールームが開きます</div>
   </div>
 </div>
 
@@ -1727,7 +1756,6 @@ function openPopup(m) {
   });
   renderRoomButton(m);
   renderOneOnOneButton(m);
-  renderRoomQr(m);
   renderInterviewSection(m);
   const overlay = document.getElementById("overlay");
   const popup = document.getElementById("popup");
@@ -1739,7 +1767,22 @@ function openPopup(m) {
   overlay.classList.add("show");
 }
 
-// メンバールーム（Discordのフォーラムのスレッド）へのボタン。リンクがある人だけに出す
+// 詳細の上に並べるボタン。icon と文字を縦に並べる
+function makeActionButton(tag, kind, icon, label) {
+  const el = document.createElement(tag);
+  el.className = "act-btn " + kind;
+  const i = document.createElement("span");
+  i.className = "act-icon";
+  i.setAttribute("aria-hidden", "true");
+  i.textContent = icon;
+  const t = document.createElement("span");
+  t.textContent = label;
+  el.append(i, t);
+  if (tag === "button") el.type = "button";
+  return el;
+}
+
+// 「QRコードを表示」と「メンバールームへ」のボタン。リンクがある人だけに出す
 // Discord のリンク（https://discord.com/…）だけをボタンにする（ほかの文字が入っていても開かせない）
 function renderRoomButton(m) {
   const pRoom = document.getElementById("pRoom");
@@ -1747,26 +1790,47 @@ function renderRoomButton(m) {
   const url = roomUrl(m.room);
   pRoom.style.display = url ? "" : "none";
   if (!url) return;
-  const a = document.createElement("a");
-  a.className = "room-btn";
+  if (typeof qrcode === "function") { // QRコードの部品が読み込めないときは、このボタンだけ出さない
+    const q = makeActionButton("button", "act-qr", "🔳", "QRコードを表示");
+    q.onclick = () => openShowView(m, url);
+    pRoom.appendChild(q);
+  }
+  const a = makeActionButton("a", "act-room", "💬", "メンバールームへ");
   a.href = url;
   a.target = "_blank";
   a.rel = "noopener noreferrer";
-  a.textContent = "💬 メンバールームを開く";
   pRoom.appendChild(a);
 }
-// メンバールームのQRコード。開いたときに、この端末の中で作る（リンクを外部のQR作成サービスに送らない）
-function renderRoomQr(m) {
-  const pQr = document.getElementById("pQr");
-  pQr.innerHTML = "";
-  const url = roomUrl(m.room);
-  pQr.style.display = "none";
-  if (!url || typeof qrcode !== "function") return; // リンクが無い人・部品が読み込めないときは出さない
+
+// ---- 人に見せる用の画面 ----
+// メンバー以外の人に見せることもあるので、探究ネーム・探究タグ・QRコードだけを出す（本名・写真・世代などは足さない）
+function openShowView(m, url) {
+  document.getElementById("showName").textContent = m.tanq;
+  document.getElementById("showTags").innerHTML = m.tags.map(t=>`<span class="popup-tag">${escapeHtml(t)}</span>`).join("");
+  const box = document.getElementById("showQr");
+  box.innerHTML = "";
+  box.appendChild(makeQrCanvas(url));
+  const view = document.getElementById("showView");
+  view.scrollTop = 0;
+  view.classList.add("show");
+  // スマホの「戻る」で、この画面だけを閉じて詳細に戻れるようにする
+  if (!(history.state && history.state.qr)) {
+    try { history.pushState({ popup: true, qr: true }, ""); } catch (e) { /* 使えないブラウザでは何もしない */ }
+  }
+  document.getElementById("showClose").focus();
+}
+function closeShowView() {
+  document.getElementById("showView").classList.remove("show");
+  if (history.state && history.state.qr) history.back();
+}
+
+// QRコードの絵。押したときに、この端末の中で作る（リンクを外部のQR作成サービスに送らない）
+function makeQrCanvas(url) {
   const qr = qrcode(0, "M"); // 0 = 文字の長さに合わせて大きさを自動で決める
   qr.addData(url);
   qr.make();
   const n = qr.getModuleCount();
-  const cell = 8, quiet = 4; // まわりの余白は4マス（QRコードの決まり）
+  const cell = 16, quiet = 4; // まわりの余白は4マス（QRコードの決まり）
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = (n + quiet * 2) * cell;
   canvas.setAttribute("role", "img");
@@ -1780,11 +1844,7 @@ function renderRoomQr(m) {
       if (qr.isDark(y, x)) ctx.fillRect((x + quiet) * cell, (y + quiet) * cell, cell, cell);
     }
   }
-  const text = document.createElement("div");
-  text.className = "popup-qr-text";
-  text.textContent = "スマホのカメラで読み取ると、Discordのメンバールームが開きます。";
-  pQr.append(canvas, text);
-  pQr.style.display = "";
+  return canvas;
 }
 function roomUrl(value) {
   let url;
@@ -1809,10 +1869,7 @@ function renderOneOnOneButton(m) {
   panel.innerHTML = "";
   oooTarget = m;
   if (!m.memberNo) return;
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "ooo-open";
-  b.textContent = "🤝 1on1に誘う";
+  const b = makeActionButton("button", "act-ooo", "🤝", "1on1に誘う");
   b.onclick = () => { panel.classList.contains("show") ? panel.classList.remove("show") : openOneOnOne(m); };
   pRoom.appendChild(b);
   pRoom.style.display = "";
@@ -2031,10 +2088,16 @@ function closePopup() {
 }
 // スマホの「戻る」（ブラウザの戻る）でポップアップを閉じる
 window.addEventListener("popstate", () => {
-  document.getElementById("overlay").classList.remove("show");
+  const st = history.state || {};
+  if (!st.qr) document.getElementById("showView").classList.remove("show");
+  if (!st.popup) document.getElementById("overlay").classList.remove("show");
 });
 // Esc キーでも閉じる
-document.addEventListener("keydown", e => { if (e.key === "Escape") closePopup(); });
+document.addEventListener("keydown", e => { 
+  if (e.key !== "Escape") return;
+  if (document.getElementById("showView").classList.contains("show")) closeShowView(); // 手前の画面から1つずつ閉じる
+  else closePopup();
+});
 function handleOverlayClick(e) { if(e.target===document.getElementById("overlay")) closePopup(); }
  
 // ---- キャッシュクリア＆再読み込み ----
