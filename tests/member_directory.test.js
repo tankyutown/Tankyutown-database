@@ -116,3 +116,32 @@ console.log('gas member_directory: OK', keys.length, 'columns');
   assert.deepStrictEqual(labels(y), ['メンバールームへ']);
   console.log('index.html: buttons / QR OK');
 }
+
+// 合言葉の画面：合ったときだけ端末に覚えて、一覧を出す
+(async () => {
+  assert.ok(/if \(!localStorage\.getItem\("memberDirectoryPass"\)\) document\.documentElement\.classList\.add\("locked"\)/.test(html));
+  const code = html.slice(html.indexOf('const PASS_MESSAGES = {'), html.indexOf('document.getElementById("passForm").onsubmit'));
+  const run = async (answer, typed) => {
+    const saved = {}, byId = {}, log = { unlocked: false, shown: null };
+    const el = () => ({ value: '', textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, focus() {} });
+    const document = { getElementById: (id) => byId[id] || (byId[id] = el()),
+      documentElement: { classList: { add() {}, remove() { log.unlocked = true; } } } };
+    const submit = new Function('document', 'localStorage', 'window', 'fetch', 'processMemberRows', 'APPS_SCRIPT_URL', 'PASS_STORAGE_KEY', 'MEMBER_CACHE_KEY',
+      code + '; return submitPass;')(document, { setItem: (k, v) => { saved[k] = v; }, removeItem() {} }, { scrollTo() {} },
+      async () => { if (answer === 'down') throw new Error('down'); return { json: async () => answer }; },
+      (rows) => { log.shown = rows; }, 'https://example.com', 'pass', 'cache');
+    document.getElementById('passInput').value = typed;
+    await submit({ preventDefault() {} });
+    return { saved, ...log, error: byId.passError.textContent, busy: byId.passSubmit && byId.passSubmit.disabled };
+  };
+  const rows = [{ '名前': 'ざいせき' }];
+  const ok = await run(rows, ' あいことば ');
+  assert.deepStrictEqual([ok.unlocked, ok.shown, ok.saved.pass, ok.error], [true, rows, 'あいことば', '']);
+  for (const [answer, typed, message] of [[{ error: 'wrong_passphrase' }, 'x', /違います/], [{ error: 'not_configured' }, 'x', /準備中/], ['down', 'x', /通信/], [rows, ' ', /入れて/]]) {
+    const ng = await run(answer, typed);
+    assert.deepStrictEqual([ng.unlocked, ng.shown, ng.saved], [false, null, {}]);
+    assert.ok(message.test(ng.error));
+    assert.ok(!ng.busy);
+  }
+  console.log('index.html: passphrase screen OK');
+})().catch((e) => { console.error(e); process.exit(1); });

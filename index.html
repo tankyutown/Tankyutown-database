@@ -20,6 +20,8 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
 /* ============================================================
    設定エリアここまで — 以下は編集不要です
    ============================================================ */
+// 合言葉をまだ入れていない端末では、一覧の画面を一瞬も出さず、合言葉の画面だけを出す
+if (!localStorage.getItem("memberDirectoryPass")) document.documentElement.classList.add("locked");
 </script>
 
 <style>
@@ -50,6 +52,7 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
   --brown-soft: #FBECDD;   /* 1on1のボタンの背景：ブラウンの薄い版 */
   --brown-line: #E3B78E;   /* 1on1のボタンの枠線 */
   --brown-text: #8F4A0E;   /* 1on1のボタンの文字色 */
+  --error: #B3261E;        /* 入力の間違いの文字色 */
   --band: #FFF8DC;         /* 帯の背景：ライトイエロー（LP の帯と同じ） */
   --shadow: 0 10px 26px rgba(119, 91, 38, .10);
   --font-main: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
@@ -84,6 +87,7 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
     --brown-soft: #38271A;
     --brown-line: #6E4A2C;
     --brown-text: #EDB98A;
+    --error: #FFB4A9;
     --band: #262000;
     --shadow: none;
   }
@@ -109,6 +113,7 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
   --brown-soft: #38271A;
   --brown-line: #6E4A2C;
   --brown-text: #EDB98A;
+  --error: #FFB4A9;
   --band: #262000;
   --shadow: none;
 }
@@ -133,6 +138,7 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCP1ANo82YhaAG
   --brown-soft: #FBECDD;   /* 1on1のボタンの背景：ブラウンの薄い版 */
   --brown-line: #E3B78E;   /* 1on1のボタンの枠線 */
   --brown-text: #8F4A0E;   /* 1on1のボタンの文字色 */
+  --error: #B3261E;        /* 入力の間違いの文字色 */
   --band: #FFF8DC;         /* 帯の背景：ライトイエロー（LP の帯と同じ） */
   --shadow: 0 10px 26px rgba(119, 91, 38, .10);
 }
@@ -659,16 +665,28 @@ body {
   }
 }
 
-/* ---- 合言葉の入力 ---- */
-.pass-gate { max-width: 360px; margin: 48px auto; padding: 24px; background: var(--surface);
-  border: 1px solid var(--border-strong); border-radius: var(--radius); text-align: center; }
-.pass-gate h2 { font-size: 1.1rem; margin: 0 0 8px; }
-.pass-gate p { font-size: .85rem; color: var(--text-muted); margin: 0 0 16px; line-height: 1.6; }
-.pass-gate input { width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); }
-.pass-gate button { margin-top: 12px; padding: 10px 24px; font: inherit; font-weight: bold; cursor: pointer;
-  border: none; border-radius: var(--radius-pill); background: var(--accent); color: #fff; }
-.pass-gate .pass-error { color: #C0392B; font-size: .85rem; margin-top: 10px; min-height: 1.2em; }
+/* ---- 合言葉の画面 ---- 合言葉が合うまでは、この画面だけを出す（html に locked が付いているあいだ） */
+.pass-gate { display: none; }
+html.locked .header, html.locked .controls, html.locked .view, html.locked .overlay { display: none !important; }
+html.locked .pass-gate { display: flex; min-height: 100vh; min-height: 100dvh; padding: 32px 24px; }
+.pass-inner { margin: auto; width: 100%; max-width: 340px; text-align: center; }
+.pass-inner > img { width: 84px; height: 84px; border-radius: 50%; }
+.pass-inner h1 { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: .1em; margin: 12px 0 4px; }
+.pass-lead { font-size: 14px; color: var(--text-muted); }
+.pass-inner label { display: block; text-align: left; font-size: 13px; font-weight: 700; color: var(--accent); margin: 28px 0 6px; }
+.pass-field { position: relative; }
+/* 文字は16px以上（小さいと、iPhoneで入力するときに画面が勝手に拡大される） */
+.pass-field input { width: 100%; padding: 12px 64px 12px 16px; font: inherit; font-size: 16px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.pass-field input:focus { outline: none; border-color: var(--yellow); box-shadow: 0 0 0 3px color-mix(in srgb, var(--yellow) 30%, transparent); }
+.pass-field input[aria-invalid="true"] { border-color: var(--error); }
+.pass-toggle { position: absolute; top: 0; right: 0; height: 100%; padding: 0 16px; font: inherit; font-size: 13px; font-weight: 700; color: var(--blue); background: none; border: none; cursor: pointer; }
+.pass-error { text-align: left; font-size: 13px; line-height: 1.6; color: var(--error); margin-top: 6px; }
+.pass-error:empty { display: none; }
+.pass-submit { width: 100%; margin-top: 14px; padding: 12px; font: inherit; font-weight: 700; color: var(--tag-text); background: var(--accent-light); border: 1px solid var(--accent-mid); border-radius: 12px; cursor: pointer; }
+.pass-submit:hover { filter: brightness(0.97); }
+.pass-submit:disabled { opacity: .65; cursor: default; }
+.pass-toggle:focus-visible, .pass-submit:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 12px; }
+.pass-help { margin-top: 18px; font-size: 13px; color: var(--text-muted); }
 
 /* ============================================================
    探究横丁の LP（tankyuuyokochou.com/lp/）に合わせた見た目
@@ -703,22 +721,33 @@ body { line-height: 1.75; letter-spacing: .02em; }
 .popup-name { font-size: 18px; }
 .popup-label { font-family: var(--font-display); color: var(--accent); letter-spacing: .09em; font-size: 11px; }
 .popup-close, .popup-copy-img { background: var(--surface); border-color: var(--border); }
-.ooo-btns .ooo-main, .pass-gate button { background: var(--yellow); color: var(--on-yellow); border-color: var(--yellow);
+.ooo-btns .ooo-main { background: var(--yellow); color: var(--on-yellow); border-color: var(--yellow);
   font-weight: 800; box-shadow: 0 6px 16px color-mix(in srgb, var(--yellow) 35%, transparent); }
-.ooo-btns .ooo-main:hover, .pass-gate button:hover { transform: translateY(-1px); opacity: 1; }
+.ooo-btns .ooo-main:hover { transform: translateY(-1px); opacity: 1; }
 .ooo-panel { background: var(--band); border: none; border-radius: var(--radius); }
 .ooo-panel label { font-family: var(--font-display); color: var(--accent); letter-spacing: .06em; }
 .ooo-btns button, .ooo-btns a { border-color: var(--border); color: var(--text); }
 .theme-toggle { border-color: var(--border); background: var(--surface); border-radius: var(--radius-pill); }
-.pass-gate { border: none; border-top: 6px solid var(--yellow); border-radius: 24px; box-shadow: var(--shadow); }
-.pass-gate h2 { font-family: var(--font-display); letter-spacing: .1em; font-size: 1.3rem; }
-/* LP の見出しの下の「イエローの点線」 */
-.pass-gate h2::after { content: ""; display: block; width: 120px; height: 5px; margin: 12px auto 4px; border-radius: 5px;
-  background: repeating-linear-gradient(90deg, var(--yellow) 0 14px, transparent 14px 24px); }
-.pass-gate input { border-color: var(--border); border-radius: var(--radius-pill); text-align: center; }
 </style>
 </head>
 <body>
+
+<!-- 合言葉の画面。合言葉が合うまでは、ここだけが見える -->
+<main class="pass-gate" id="passGate">
+  <form class="pass-inner" id="passForm">
+    <img src="images/qtan-icon.png" alt="">
+    <h1>探究者DB</h1>
+    <p class="pass-lead">探究タウンのメンバー専用ページです</p>
+    <label for="passInput">合言葉</label>
+    <div class="pass-field">
+      <input type="password" id="passInput" autocomplete="current-password" autocapitalize="off" placeholder="合言葉を入力" aria-describedby="passError">
+      <button type="button" class="pass-toggle" id="passToggle" aria-label="入力した文字を表示">表示</button>
+    </div>
+    <div class="pass-error" id="passError" role="alert"></div>
+    <button type="submit" class="pass-submit" id="passSubmit">ひらく</button>
+    <p class="pass-help">合言葉は、探究タウンのDiscordで<br>お知らせしています</p>
+  </form>
+</main>
 
 <header class="header">
   <div style="display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="resetToDefaultView()" title="デフォルト表示に戻る">
@@ -913,30 +942,78 @@ const MEMBER_CACHE_KEY = "memberDirectoryCache";
 // 合言葉（一度入れたら、この端末に覚えておく。合言葉が変わったら、もう一度聞く）
 const PASS_STORAGE_KEY = "memberDirectoryPass";
 
-// 合言葉の入力画面を出す。入力されたら覚えて、読み込み直す
-function showPassGate(message) {
+const PASS_MESSAGES = {
+  empty: "合言葉を入れてください。",
+  wrong_passphrase: "合言葉が違います。Discordのお知らせを確かめて、もう一度入れてください。",
+  changed: "合言葉が変わったようです。新しい合言葉を入れてください。",
+  network: "読み込めませんでした。通信の状態を確かめて、もう一度押してください。",
+  other: "いまは表示できません（設定の準備中です）。時間をおいて、もう一度試してください。",
+};
+
+async function requestMembers(pass) {
+  const res = await fetch(`${APPS_SCRIPT_URL}?page=members&pass=${encodeURIComponent(pass)}`);
+  return res.json();
+}
+
+function setPassError(kind) {
+  document.getElementById("passError").textContent = kind ? PASS_MESSAGES[kind] : "";
+  document.getElementById("passInput").setAttribute("aria-invalid", ["empty", "wrong_passphrase"].includes(kind) ? "true" : "false");
+}
+function setPassBusy(busy) {
+  const b = document.getElementById("passSubmit");
+  b.disabled = busy;
+  b.textContent = busy ? "確認しています…" : "ひらく";
+}
+
+// 合言葉の画面を出す
+function showPassGate(kind) {
   localStorage.removeItem(MEMBER_CACHE_KEY);
-  document.getElementById("headerCount").textContent = "合言葉が必要です";
-  const grid = document.getElementById("cardGrid");
-  grid.innerHTML = `
-    <form class="pass-gate" id="passGate">
-      <h2>🔒 メンバー専用ページです</h2>
-      <p>探究タウンのDiscordでお知らせしている「合言葉」を入れてください。</p>
-      <input type="password" id="passInput" autocomplete="current-password" placeholder="合言葉" required>
-      <div><button type="submit">ひらく</button></div>
-      <div class="pass-error" id="passError"></div>
-    </form>`;
-  document.getElementById("passError").textContent = message || "";
-  document.getElementById("passGate").onsubmit = (ev) => {
-    ev.preventDefault();
-    const v = document.getElementById("passInput").value.trim();
-    if (!v) return;
-    localStorage.setItem(PASS_STORAGE_KEY, v);
-    grid.innerHTML = '<div class="state-msg">読み込み中…</div>';
-    fetchData();
-  };
+  document.documentElement.classList.add("locked");
+  setPassBusy(false);
+  setPassError(kind);
   document.getElementById("passInput").focus();
 }
+
+// 「ひらく」を押したとき。合言葉が合ったときだけ、端末に覚えて一覧の画面を出す
+async function submitPass(ev) {
+  ev.preventDefault();
+  if (document.getElementById("passSubmit").disabled) return; // 確認中に2回送らない
+  const input = document.getElementById("passInput");
+  const pass = input.value.trim();
+  if (!pass) { setPassError("empty"); input.focus(); return; }
+  setPassError("");
+  setPassBusy(true);
+  let rows;
+  try {
+    rows = await requestMembers(pass);
+  } catch (e) {
+    setPassBusy(false);
+    setPassError("network");
+    return;
+  }
+  setPassBusy(false);
+  if (!Array.isArray(rows)) {
+    setPassError(rows && rows.error === "wrong_passphrase" ? "wrong_passphrase" : "other");
+    input.focus();
+    return;
+  }
+  localStorage.setItem(PASS_STORAGE_KEY, pass);
+  try { localStorage.setItem(MEMBER_CACHE_KEY, JSON.stringify(rows)); } catch (e) { /* 覚えられなくても表示はできる */ }
+  input.value = "";
+  document.documentElement.classList.remove("locked");
+  window.scrollTo(0, 0);
+  processMemberRows(rows);
+}
+document.getElementById("passForm").onsubmit = submitPass;
+document.getElementById("passToggle").onclick = () => {
+  const input = document.getElementById("passInput");
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  const b = document.getElementById("passToggle");
+  b.textContent = show ? "隠す" : "表示";
+  b.setAttribute("aria-label", show ? "入力した文字を隠す" : "入力した文字を表示");
+  input.focus();
+};
 
 async function fetchData() {
   const pass = localStorage.getItem(PASS_STORAGE_KEY);
@@ -957,8 +1034,7 @@ async function fetchData() {
 
   // ② 裏側で最新データを取得し、表示とキャッシュを更新する
   try {
-    const res = await fetch(`${APPS_SCRIPT_URL}?page=members&pass=${encodeURIComponent(pass)}`);
-    const rows = await res.json();
+    const rows = await requestMembers(pass);
     if (!Array.isArray(rows)) {
       // 合言葉が違う（変わった）・GAS側の設定がまだ、など
       const err = rows && rows.error;
@@ -966,7 +1042,7 @@ async function fetchData() {
       if (err === "wrong_passphrase") {
         // 前に表示したデータを画面から消すため、読み込み直して合言葉の画面を出す
         localStorage.removeItem(PASS_STORAGE_KEY);
-        sessionStorage.setItem("passGateMessage", "合言葉が違います（合言葉が変わった可能性があります）");
+        sessionStorage.setItem("passGateMessage", "changed");
         location.reload();
       } else {
         processMemberRows([]);
